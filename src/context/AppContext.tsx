@@ -49,7 +49,7 @@ interface AppContextValue {
   createAssignment: (payload: AssignmentPayload) => Assignment | null;
   updateAssignment: (id: string, updates: Partial<AssignmentPayload>) => boolean;
   deleteAssignment: (id: string) => boolean;
-  markSubmitted: (assignmentId: string) => boolean;
+  markSubmitted: (assignmentId: string, submittedFileUrl?: string) => boolean;
   reviewLateSubmission: (
     assignmentId: string,
     studentId: string,
@@ -161,18 +161,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return false;
       }
       setAssignments((prev) =>
-        prev.map((asgn) =>
-          asgn.id === id && asgn.createdBy === currentUser.id
+        prev.map((assignment) =>
+          assignment.id === id && assignment.createdBy === currentUser.id
             ? {
-                ...asgn,
+                ...assignment,
                 ...updates,
-                title: updates.title !== undefined ? updates.title.trim() : asgn.title,
+                title: updates.title !== undefined ? updates.title.trim() : assignment.title,
                 description:
-                  updates.description !== undefined ? updates.description.trim() : asgn.description,
+                  updates.description !== undefined
+                    ? updates.description.trim()
+                    : assignment.description,
                 driveLink:
-                  updates.driveLink !== undefined ? updates.driveLink.trim() : asgn.driveLink,
+                  updates.driveLink !== undefined
+                    ? updates.driveLink.trim()
+                    : assignment.driveLink,
               }
-            : asgn
+            : assignment
         )
       );
       return true;
@@ -187,7 +191,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return false;
       }
       setAssignments((prev) =>
-        prev.filter((asgn) => !(asgn.id === id && asgn.createdBy === currentUser.id))
+        prev.filter(
+          (assignment) => !(assignment.id === id && assignment.createdBy === currentUser.id)
+        )
       );
       setSubmissions((prev) => {
         const next = { ...prev };
@@ -200,7 +206,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const markSubmitted = useCallback(
-    (assignmentId: string) => {
+    (assignmentId: string, submittedFileUrl?: string) => {
       if (!currentUser || currentUser.role !== 'student') {
         setActionError('Only students can submit assignments.');
         return false;
@@ -209,11 +215,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const isLate = targetAssignment
         ? new Date() > new Date(`${targetAssignment.dueDate}T23:59:59`)
         : false;
+      const trimmedUrl = submittedFileUrl?.trim();
 
       const record: SubmissionRecord = {
         submittedAt: new Date().toISOString(),
         isLate,
         approvalStatus: isLate ? 'pending_approval' : 'approved',
+        ...(trimmedUrl ? { submittedFileUrl: trimmedUrl } : {}),
       };
 
       setSubmissions((prev) => ({

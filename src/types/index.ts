@@ -36,6 +36,7 @@ export interface SubmissionRecord {
   submittedAt: string;
   isLate: boolean;
   approvalStatus: SubmissionApprovalStatus;
+  submittedFileUrl?: string;
   reviewedAt?: string;
 }
 

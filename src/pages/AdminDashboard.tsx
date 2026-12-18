@@ -1,13 +1,22 @@
 import { useMemo, useState } from 'react';
-import { ArrowUpDown, ClipboardList, Plus, Search } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { AssignmentCard, isAssignmentOverdue } from '../components/AssignmentCard';
 import { AssignmentModal } from '../components/AssignmentModal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { ErrorBanner } from '../components/ErrorBanner';
+import { ListToolbar, type FilterOption } from '../components/ListToolbar';
+import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { useApp } from '../context/AppContext';
 import type { Assignment } from '../types';
 
 type AdminFilter = 'all' | 'active' | 'past-due';
 type AdminSort = 'due-asc' | 'due-desc';
+
+const ADMIN_FILTER_OPTIONS: readonly FilterOption<AdminFilter>[] = [
+  { id: 'all', label: 'All' },
+  { id: 'active', label: 'Active' },
+  { id: 'past-due', label: 'Overdue' },
+];
 
 export function AdminDashboard() {
   const {
@@ -28,33 +37,41 @@ export function AdminDashboard() {
   const [editingAssignment, setEditingAssignment] = useState<Assignment | null>(null);
   const [deletingAssignment, setDeletingAssignment] = useState<Assignment | null>(null);
 
+  // Admins see only the assignments they created
   const myCreatedAssignments = useMemo(() => {
     if (!currentUser) return [];
-    return assignments.filter((a) => a.createdBy === currentUser.id);
+    return assignments.filter((assignment) => assignment.createdBy === currentUser.id);
   }, [assignments, currentUser]);
 
   const averageCompletion = useMemo(() => {
     if (myCreatedAssignments.length === 0) return 0;
     let totalRates = 0;
-    for (const asgn of myCreatedAssignments) {
-      const assigned = getAssignedStudents(asgn);
+    for (const assignment of myCreatedAssignments) {
+      const assigned = getAssignedStudents(assignment);
       if (assigned.length === 0) continue;
-      const submitted = assigned.filter((s) => isSubmittedBy(asgn.id, s.id)).length;
+      const submitted = assigned.filter((student) =>
+        isSubmittedBy(assignment.id, student.id)
+      ).length;
       totalRates += (submitted / assigned.length) * 100;
     }
     return Math.round(totalRates / myCreatedAssignments.length);
   }, [myCreatedAssignments, getAssignedStudents, isSubmittedBy]);
 
+  const overdueCount = useMemo(
+    () => myCreatedAssignments.filter((assignment) => isAssignmentOverdue(assignment.dueDate)).length,
+    [myCreatedAssignments]
+  );
+
   const filteredAssignments = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const query = searchQuery.trim().toLowerCase();
     return myCreatedAssignments
-      .filter((asgn) => {
-        const pastDue = isAssignmentOverdue(asgn.dueDate);
+      .filter((assignment) => {
+        const pastDue = isAssignmentOverdue(assignment.dueDate);
         if (filter === 'active' && pastDue) return false;
         if (filter === 'past-due' && !pastDue) return false;
-        if (q) {
-          const matchesTitle = asgn.title.toLowerCase().includes(q);
-          const matchesDesc = asgn.description.toLowerCase().includes(q);
+        if (query) {
+          const matchesTitle = assignment.title.toLowerCase().includes(query);
+          const matchesDesc = assignment.description.toLowerCase().includes(query);
           if (!matchesTitle && !matchesDesc) return false;
         }
         return true;
@@ -77,135 +94,65 @@ export function AdminDashboard() {
   };
 
   if (isLoading) {
-    return (
-      <div className="space-y-4">
-        <div className="h-28 animate-pulse rounded-2xl bg-[var(--border)]" />
-        <div className="h-44 animate-pulse rounded-2xl bg-[var(--border)]" />
-      </div>
-    );
+    return <LoadingSkeleton rows={2} />;
   }
 
   return (
     <div className="space-y-6">
-      {error && (
-        <div
-          role="alert"
-          className="flex items-center justify-between rounded-2xl border border-[var(--danger)]/30 bg-[var(--danger-bg)] px-4 py-3 text-sm text-[var(--danger)]"
-        >
-          <span>{error}</span>
-          <button type="button" onClick={clearError} className="text-xs font-semibold underline">
-            Dismiss
-          </button>
-        </div>
-      )}
+      <ErrorBanner error={error} onDismiss={clearError} />
 
-      {/* Header & Summary */}
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-xs sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className="text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
+            <h1 className="text-2xl font-semibold text-[var(--text-primary)] sm:text-3xl">
               Assignment Management
             </h1>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">
-              Create assignments, assign students, and monitor class submission rates.
+              Create assignments, choose who receives them, and review submissions.
             </p>
           </div>
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-[var(--text-light)] shadow-xs transition hover:bg-[var(--primary-hover)]"
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md bg-[var(--primary)] px-3.5 py-2 text-sm font-medium text-[var(--text-light)] transition-colors hover:bg-[var(--primary-hover)]"
           >
             <Plus className="h-4 w-4" />
             Create Assignment
           </button>
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5">
-            <p className="text-xs font-medium text-[var(--text-secondary)]">Created by You</p>
-            <p className="mt-1 text-xl font-bold text-[var(--text-primary)]">
-              {myCreatedAssignments.length}
-            </p>
-          </div>
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5">
-            <p className="text-xs font-medium text-[var(--text-secondary)]">
-              Avg. Class Completion
-            </p>
-            <p className="mt-1 text-xl font-bold text-[var(--secondary)]">{averageCompletion}%</p>
-          </div>
-          <div className="col-span-2 rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 sm:col-span-1">
-            <p className="text-xs font-medium text-[var(--text-secondary)]">Past Due</p>
-            <p className="mt-1 text-xl font-bold text-[var(--text-primary)]">
-              {myCreatedAssignments.filter((a) => isAssignmentOverdue(a.dueDate)).length}
-            </p>
-          </div>
-        </div>
+        <p className="mt-4 border-t border-[var(--border)] pt-3.5 text-sm text-[var(--text-secondary)]">
+          {myCreatedAssignments.length} assignment{myCreatedAssignments.length === 1 ? '' : 's'} ·{' '}
+          {averageCompletion}% average completion · {overdueCount} overdue
+        </p>
       </section>
 
-      {/* Search, Filter & Sort */}
-      <section className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative flex-1 sm:max-w-xs">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]" />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search your assignments..."
-            aria-label="Search your assignments"
-            className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2 pr-3.5 pl-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/70 focus:border-[var(--primary)] focus:outline-none"
-          />
-        </div>
+      <ListToolbar
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Search your assignments..."
+        searchAriaLabel="Search your assignments"
+        filterOptions={ADMIN_FILTER_OPTIONS}
+        activeFilter={filter}
+        onFilterChange={setFilter}
+        sortOrder={sortOrder}
+        onToggleSort={() => setSortOrder((prev) => (prev === 'due-asc' ? 'due-desc' : 'due-asc'))}
+      />
 
-        <div className="flex flex-wrap items-center gap-2">
-          {(
-            [
-              { id: 'all', label: 'All' },
-              { id: 'active', label: 'Active' },
-              { id: 'past-due', label: 'Past Due' },
-            ] as { id: AdminFilter; label: string }[]
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setFilter(item.id)}
-              className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                filter === item.id
-                  ? 'bg-[var(--primary)] text-[var(--text-light)] shadow-xs'
-                  : 'border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--background)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-
-          <button
-            type="button"
-            onClick={() => setSortOrder((prev) => (prev === 'due-asc' ? 'due-desc' : 'due-asc'))}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition hover:bg-[var(--background)]"
-          >
-            <ArrowUpDown className="h-3.5 w-3.5" />
-            {sortOrder === 'due-asc' ? 'Due Soonest' : 'Due Latest'}
-          </button>
-        </div>
-      </section>
-
-      {/* Assignments List */}
       {filteredAssignments.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-10 text-center">
-          <ClipboardList className="mx-auto h-8 w-8 text-[var(--text-secondary)]" />
-          <p className="mt-3 text-sm font-semibold text-[var(--text-primary)]">
+        <div className="py-10 text-center text-sm text-[var(--text-secondary)]">
+          <p>
             {myCreatedAssignments.length === 0
               ? 'You have not created any assignments yet.'
-              : 'No assignments match your filter.'}
+              : 'No assignments match the current search or filter.'}
           </p>
           {myCreatedAssignments.length === 0 && (
             <button
               type="button"
               onClick={openCreateModal}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-[var(--text-light)] hover:bg-[var(--primary-hover)]"
+              className="mt-2 text-sm font-medium text-[var(--primary)] underline hover:text-[var(--primary-hover)]"
             >
-              <Plus className="h-3.5 w-3.5" />
-              Create Your First Assignment
+              Create your first assignment
             </button>
           )}
         </div>
@@ -217,7 +164,7 @@ export function AdminDashboard() {
               assignment={assignment}
               role="admin"
               onEdit={openEditModal}
-              onDelete={(asgn) => setDeletingAssignment(asgn)}
+              onDelete={(selected) => setDeletingAssignment(selected)}
             />
           ))}
         </div>

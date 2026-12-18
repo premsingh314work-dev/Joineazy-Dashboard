@@ -140,6 +140,7 @@ export const SEED_SUBMISSIONS: SubmissionMap = {
       submittedAt: new Date(Date.now() - 86400000 * 2).toISOString(),
       isLate: false,
       approvalStatus: 'approved',
+      submittedFileUrl: 'https://drive.google.com/file/d/1aarav-react-hooks-zip/view',
     },
     'student-2': {
       submittedAt: new Date(Date.now() - 86400000 * 1).toISOString(),
@@ -162,6 +163,7 @@ export const SEED_SUBMISSIONS: SubmissionMap = {
       submittedAt: new Date(Date.now() - 3600000 * 6).toISOString(),
       isLate: true,
       approvalStatus: 'pending_approval',
+      submittedFileUrl: 'https://drive.google.com/file/d/1maya-openapi-spec/view',
     },
     'student-3': {
       submittedAt: new Date(Date.now() - 86400000 * 3).toISOString(),

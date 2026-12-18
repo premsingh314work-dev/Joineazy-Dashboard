@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, GraduationCap, ShieldCheck, UserCheck } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import type { User } from '../types';
 
@@ -14,7 +14,7 @@ export function Login() {
     }
   };
 
-  const renderUserCard = (user: User) => {
+  const renderUserRow = (user: User) => {
     const isActive = currentUser?.id === user.id;
     const isAdmin = user.role === 'admin';
 
@@ -23,15 +23,13 @@ export function Login() {
         key={user.id}
         type="button"
         onClick={() => handleSelectUser(user)}
-        className={`group flex w-full items-center justify-between rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md ${
-          isActive
-            ? 'border-[var(--primary)] bg-[var(--success-bg)]/50'
-            : 'border-[var(--border)] bg-[var(--surface)] hover:border-[var(--secondary)]'
+        className={`group flex w-full items-center justify-between px-4 py-3 text-left transition-colors ${
+          isActive ? 'bg-[var(--soft-blue)]/40' : 'hover:bg-[var(--background)]'
         }`}
       >
-        <div className="flex min-w-0 items-center gap-3.5">
+        <div className="flex min-w-0 items-center gap-3">
           <div
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-[var(--text-light)] shadow-xs ${
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-xs font-semibold text-[var(--text-light)] ${
               isAdmin ? 'bg-[var(--primary)]' : 'bg-[var(--secondary)]'
             }`}
           >
@@ -39,13 +37,9 @@ export function Login() {
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <p className="truncate text-sm font-bold text-[var(--text-primary)]">
-                {user.name}
-              </p>
+              <p className="truncate text-sm font-medium text-[var(--text-primary)]">{user.name}</p>
               {isActive && (
-                <span className="rounded-full bg-[var(--primary)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-light)]">
-                  Active
-                </span>
+                <span className="text-xs font-medium text-[var(--secondary)]">Active</span>
               )}
             </div>
             <p className="truncate text-xs text-[var(--text-secondary)]">
@@ -54,57 +48,51 @@ export function Login() {
           </div>
         </div>
 
-        <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-secondary)] transition group-hover:translate-x-0.5 group-hover:text-[var(--primary)]" />
+        <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-secondary)] transition-colors group-hover:text-[var(--primary)]" />
       </button>
     );
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
-      <div className="mb-10 text-center">
-        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--primary)] text-[var(--text-light)] shadow-lg">
-          <GraduationCap className="h-7 w-7" />
-        </div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-[var(--text-primary)] sm:text-3xl">
-          Welcome to JoinEazy Assignments
+    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
+      <div className="mb-8">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--secondary)]">
+          JoinEazy
+        </p>
+        <h1 className="mt-1 text-2xl font-semibold text-[var(--text-primary)] sm:text-3xl">
+          Sign in
         </h1>
-        <p className="mx-auto mt-2 max-w-xl text-sm text-[var(--text-secondary)]">
-          Select a seeded Professor or Student account below to explore role-specific dashboards.
-          All changes are persisted locally in your browser.
+        <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
+          Pick an account to continue. Data is saved in this browser.
         </p>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-2">
         <section aria-labelledby="professors-heading">
-          <div className="mb-3 flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-[var(--primary)]" />
+          <div className="mb-2.5 flex items-baseline justify-between">
             <h2
               id="professors-heading"
-              className="text-base font-bold text-[var(--text-primary)]"
+              className="text-sm font-semibold text-[var(--text-primary)]"
             >
-              Professors (Admin)
+              Professors
             </h2>
-            <span className="rounded-full bg-[var(--success-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--primary)]">
-              {admins.length}
-            </span>
+            <span className="text-xs text-[var(--text-secondary)]">{admins.length} accounts</span>
           </div>
-          <div className="space-y-3">{admins.map(renderUserCard)}</div>
+          <div className="divide-y divide-[var(--border)] overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+            {admins.map(renderUserRow)}
+          </div>
         </section>
 
         <section aria-labelledby="students-heading">
-          <div className="mb-3 flex items-center gap-2">
-            <UserCheck className="h-5 w-5 text-[var(--secondary)]" />
-            <h2
-              id="students-heading"
-              className="text-base font-bold text-[var(--text-primary)]"
-            >
+          <div className="mb-2.5 flex items-baseline justify-between">
+            <h2 id="students-heading" className="text-sm font-semibold text-[var(--text-primary)]">
               Students
             </h2>
-            <span className="rounded-full bg-[var(--success-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--secondary)]">
-              {students.length}
-            </span>
+            <span className="text-xs text-[var(--text-secondary)]">{students.length} accounts</span>
           </div>
-          <div className="space-y-3">{students.map(renderUserCard)}</div>
+          <div className="divide-y divide-[var(--border)] overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+            {students.map(renderUserRow)}
+          </div>
         </section>
       </div>
     </div>
