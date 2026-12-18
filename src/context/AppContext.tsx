@@ -1,0 +1,252 @@
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useCallback,
+  type ReactNode,
+} from 'react';
+import { SEED_ASSIGNMENTS, SEED_SUBMISSIONS, SEED_USERS } from '../data/seedData';
+import { useLocalStorage } from '../hooks/useLocalStorage';
+import type { Assignment, AssignmentPayload, SubmissionMap, User } from '../types';
+
+interface AppContextValue {
+  users: User[];
+  students: User[];
+  admins: User[];
+  currentUser: User | null;
+  assignments: Assignment[];
+  submissions: SubmissionMap;
+  darkMode: boolean;
+  isLoading: boolean;
+  error: string | null;
+  clearError: () => void;
+  loginAs: (userId: string) => boolean;
+  logout: () => void;
+  toggleDarkMode: () => void;
+  createAssignment: (payload: AssignmentPayload) => Assignment | null;
+  updateAssignment: (id: string, updates: Partial<AssignmentPayload>) => boolean;
+  deleteAssignment: (id: string) => boolean;
+  markSubmitted: (assignmentId: string) => boolean;
+  resetDemoData: () => void;
+  getAssignedStudents: (assignment: Assignment | null | undefined) => User[];
+  isSubmittedBy: (assignmentId: string, studentId: string) => boolean;
+  getSubmissionTimestamp: (assignmentId: string, studentId: string) => string | null;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [currentUserId, setCurrentUserId, userStorageError] = useLocalStorage<string | null>(
+    'joineazy_current_user_id',
+    null
+  );
+  const [assignments, setAssignments, assignmentsStorageError] = useLocalStorage<Assignment[]>(
+    'joineazy_assignments',
+    SEED_ASSIGNMENTS
+  );
+  const [submissions, setSubmissions, submissionsStorageError] = useLocalStorage<SubmissionMap>(
+    'joineazy_submissions',
+    SEED_SUBMISSIONS
+  );
+  const [darkMode, setDarkMode] = useLocalStorage<boolean>('joineazy_dark_mode', false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsLoading(false), 250);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (darkMode) {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+  }, [darkMode]);
+
+  const users = SEED_USERS;
+  const students = useMemo(() => users.filter((u) => u.role === 'student'), [users]);
+  const admins = useMemo(() => users.filter((u) => u.role === 'admin'), [users]);
+
+  const currentUser = useMemo(
+    () => users.find((u) => u.id === currentUserId) || null,
+    [users, currentUserId]
+  );
+
+  const error =
+    actionError || userStorageError || assignmentsStorageError || submissionsStorageError || null;
+
+  const clearError = useCallback(() => setActionError(null), []);
+
+  const loginAs = useCallback(
+    (userId: string) => {
+      const target = users.find((u) => u.id === userId);
+      if (!target) {
+        setActionError('Selected user account could not be found.');
+        return false;
+      }
+      setActionError(null);
+      setCurrentUserId(userId);
+      return true;
+    },
+    [users, setCurrentUserId]
+  );
+
+  const logout = useCallback(() => {
+    setActionError(null);
+    setCurrentUserId(null);
+  }, [setCurrentUserId]);
+
+  const toggleDarkMode = useCallback(() => {
+    setDarkMode((prev) => !prev);
+  }, [setDarkMode]);
+
+  const createAssignment = useCallback(
+    ({ title, description, dueDate, driveLink, assignedTo }: AssignmentPayload) => {
+      if (!currentUser || currentUser.role !== 'admin') {
+        setActionError('Only professors (admins) can create assignments.');
+        return null;
+      }
+      const newAssignment: Assignment = {
+        id: `asgn-${Date.now()}`,
+        title: title.trim(),
+        description: description.trim(),
+        dueDate,
+        driveLink: driveLink.trim(),
+        createdBy: currentUser.id,
+        assignedTo,
+        createdAt: new Date().toISOString().split('T')[0],
+      };
+      setAssignments((prev) => [newAssignment, ...prev]);
+      return newAssignment;
+    },
+    [currentUser, setAssignments]
+  );
+
+  const updateAssignment = useCallback(
+    (id: string, updates: Partial<AssignmentPayload>) => {
+      if (!currentUser || currentUser.role !== 'admin') {
+        setActionError('Only professors (admins) can edit assignments.');
+        return false;
+      }
+      setAssignments((prev) =>
+        prev.map((asgn) =>
+          asgn.id === id && asgn.createdBy === currentUser.id
+            ? {
+                ...asgn,
+                ...updates,
+                title: updates.title !== undefined ? updates.title.trim() : asgn.title,
+                description:
+                  updates.description !== undefined ? updates.description.trim() : asgn.description,
+                driveLink:
+                  updates.driveLink !== undefined ? updates.driveLink.trim() : asgn.driveLink,
+              }
+            : asgn
+        )
+      );
+      return true;
+    },
+    [currentUser, setAssignments]
+  );
+
+  const deleteAssignment = useCallback(
+    (id: string) => {
+      if (!currentUser || currentUser.role !== 'admin') {
+        setActionError('Only professors (admins) can delete assignments.');
+        return false;
+      }
+      setAssignments((prev) =>
+        prev.filter((asgn) => !(asgn.id === id && asgn.createdBy === currentUser.id))
+      );
+      setSubmissions((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+      return true;
+    },
+    [currentUser, setAssignments, setSubmissions]
+  );
+
+  const markSubmitted = useCallback(
+    (assignmentId: string) => {
+      if (!currentUser || currentUser.role !== 'student') {
+        setActionError('Only students can submit assignments.');
+        return false;
+      }
+      setSubmissions((prev) => ({
+        ...prev,
+        [assignmentId]: {
+          ...(prev[assignmentId] || {}),
+          [currentUser.id]: new Date().toISOString(),
+        },
+      }));
+      return true;
+    },
+    [currentUser, setSubmissions]
+  );
+
+  const resetDemoData = useCallback(() => {
+    setAssignments(SEED_ASSIGNMENTS);
+    setSubmissions(SEED_SUBMISSIONS);
+    setActionError(null);
+  }, [setAssignments, setSubmissions]);
+
+  const getAssignedStudents = useCallback(
+    (assignment: Assignment | null | undefined) => {
+      if (!assignment) return [];
+      if (assignment.assignedTo === 'all') return students;
+      const assignedIds = Array.isArray(assignment.assignedTo) ? assignment.assignedTo : [];
+      return students.filter((s) => assignedIds.includes(s.id));
+    },
+    [students]
+  );
+
+  const isSubmittedBy = useCallback(
+    (assignmentId: string, studentId: string) => Boolean(submissions[assignmentId]?.[studentId]),
+    [submissions]
+  );
+
+  const getSubmissionTimestamp = useCallback(
+    (assignmentId: string, studentId: string) => submissions[assignmentId]?.[studentId] || null,
+    [submissions]
+  );
+
+  const value: AppContextValue = {
+    users,
+    students,
+    admins,
+    currentUser,
+    assignments,
+    submissions,
+    darkMode,
+    isLoading,
+    error,
+    clearError,
+    loginAs,
+    logout,
+    toggleDarkMode,
+    createAssignment,
+    updateAssignment,
+    deleteAssignment,
+    markSubmitted,
+    resetDemoData,
+    getAssignedStudents,
+    isSubmittedBy,
+    getSubmissionTimestamp,
+  };
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+}
+
+export function useApp(): AppContextValue {
+  const ctx = useContext(AppContext);
+  if (!ctx) {
+    throw new Error('useApp must be used within an AppProvider');
+  }
+  return ctx;
+}
