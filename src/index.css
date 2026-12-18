@@ -2,8 +2,89 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@layer base {
-  body {
-    @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
-  }
+@theme {
+  /* Backgrounds */
+  --color-background: #F3F5F7;
+  --color-surface: #FFFFFF;
+
+  /* Brand */
+  --color-primary: #25364A;
+  --color-primary-hover: #344B64;
+  --color-secondary: #526F91;
+  --color-soft-blue: #DCE5EF;
+  --color-accent: #D49B55;
+
+  /* Typography */
+  --color-text-primary: #202B38;
+  --color-text-secondary: #788493;
+
+  /* Borders */
+  --color-border: #E1E6EB;
+
+  /* Status */
+  --color-success: #478568;
+  --color-warning: #C18B3D;
+  --color-danger: #C45B52;
+}
+
+:root {
+  --background: var(--color-background);
+  --surface: var(--color-surface);
+  --sidebar: var(--color-primary);
+
+  --primary: var(--color-primary);
+  --primary-hover: var(--color-primary-hover);
+  --secondary: var(--color-secondary);
+  --soft-blue: var(--color-soft-blue);
+  --accent: var(--color-accent);
+
+  --text-primary: var(--color-text-primary);
+  --text-secondary: var(--color-text-secondary);
+  --text-light: #FFFFFF;
+
+  --border: var(--color-border);
+
+  --success: var(--color-success);
+  --warning: var(--color-warning);
+  --danger: var(--color-danger);
+
+  --success-bg: #DCEEE5;
+  --warning-bg: #F6ECD9;
+  --danger-bg: #F6E4E1;
+}
+
+.dark {
+  --color-background: #0F141B;
+  --color-surface: #17202B;
+
+  --color-primary: #526F91;
+  --color-primary-hover: #6484A8;
+  --color-secondary: #7A98BA;
+  --color-soft-blue: #223042;
+  --color-accent: #D49B55;
+
+  --color-text-primary: #F3F5F7;
+  --color-text-secondary: #9CA7B5;
+
+  --color-border: #263344;
+
+  --color-success: #58A07E;
+  --color-warning: #D49B55;
+  --color-danger: #D9736A;
+
+  --sidebar: #131B24;
+  --text-light: #F3F5F7;
+
+  --success-bg: #1B3329;
+  --warning-bg: #352B1B;
+  --danger-bg: #38201E;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-text-primary);
+  font-family: 'Inter', sans-serif;
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }

@@ -28,7 +28,6 @@ export function AdminDashboard() {
   const [editingAssignment, setEditingAssignment] = useState<Assignment | null>(null);
   const [deletingAssignment, setDeletingAssignment] = useState<Assignment | null>(null);
 
-  // Admins see ONLY the assignments they created
   const myCreatedAssignments = useMemo(() => {
     if (!currentUser) return [];
     return assignments.filter((a) => a.createdBy === currentUser.id);
@@ -80,8 +79,8 @@ export function AdminDashboard() {
   if (isLoading) {
     return (
       <div className="space-y-4">
-        <div className="h-28 animate-pulse rounded-2xl bg-slate-200 dark:bg-slate-800" />
-        <div className="h-44 animate-pulse rounded-2xl bg-slate-200 dark:bg-slate-800" />
+        <div className="h-28 animate-pulse rounded-2xl bg-[var(--border)]" />
+        <div className="h-44 animate-pulse rounded-2xl bg-[var(--border)]" />
       </div>
     );
   }
@@ -91,7 +90,7 @@ export function AdminDashboard() {
       {error && (
         <div
           role="alert"
-          className="flex items-center justify-between rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/50 dark:text-rose-300"
+          className="flex items-center justify-between rounded-2xl border border-[var(--danger)]/30 bg-[var(--danger-bg)] px-4 py-3 text-sm text-[var(--danger)]"
         >
           <span>{error}</span>
           <button type="button" onClick={clearError} className="text-xs font-semibold underline">
@@ -101,20 +100,20 @@ export function AdminDashboard() {
       )}
 
       {/* Header & Summary */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-xs sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white">
+            <h1 className="text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
               Assignment Management
             </h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
               Create assignments, assign students, and monitor class submission rates.
             </p>
           </div>
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-[var(--text-light)] shadow-xs transition hover:bg-[var(--primary-hover)]"
           >
             <Plus className="h-4 w-4" />
             Create Assignment
@@ -122,25 +121,21 @@ export function AdminDashboard() {
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border border-slate-100 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-800/50">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Created by You
-            </p>
-            <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5">
+            <p className="text-xs font-medium text-[var(--text-secondary)]">Created by You</p>
+            <p className="mt-1 text-xl font-bold text-[var(--text-primary)]">
               {myCreatedAssignments.length}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-100 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-800/50">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5">
+            <p className="text-xs font-medium text-[var(--text-secondary)]">
               Avg. Class Completion
             </p>
-            <p className="mt-1 text-xl font-bold text-indigo-600 dark:text-indigo-400">
-              {averageCompletion}%
-            </p>
+            <p className="mt-1 text-xl font-bold text-[var(--secondary)]">{averageCompletion}%</p>
           </div>
-          <div className="col-span-2 rounded-xl border border-slate-100 bg-slate-50 p-3.5 sm:col-span-1 dark:border-slate-800 dark:bg-slate-800/50">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Past Due</p>
-            <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
+          <div className="col-span-2 rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 sm:col-span-1">
+            <p className="text-xs font-medium text-[var(--text-secondary)]">Past Due</p>
+            <p className="mt-1 text-xl font-bold text-[var(--text-primary)]">
               {myCreatedAssignments.filter((a) => isAssignmentOverdue(a.dueDate)).length}
             </p>
           </div>
@@ -150,14 +145,14 @@ export function AdminDashboard() {
       {/* Search, Filter & Sort */}
       <section className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1 sm:max-w-xs">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]" />
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search your assignments..."
             aria-label="Search your assignments"
-            className="w-full rounded-xl border border-slate-200 bg-white py-2 pr-3.5 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-white"
+            className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2 pr-3.5 pl-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/70 focus:border-[var(--primary)] focus:outline-none"
           />
         </div>
 
@@ -175,8 +170,8 @@ export function AdminDashboard() {
               onClick={() => setFilter(item.id)}
               className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                 filter === item.id
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                  ? 'bg-[var(--primary)] text-[var(--text-light)] shadow-xs'
+                  : 'border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--background)] hover:text-[var(--text-primary)]'
               }`}
             >
               {item.label}
@@ -186,7 +181,7 @@ export function AdminDashboard() {
           <button
             type="button"
             onClick={() => setSortOrder((prev) => (prev === 'due-asc' ? 'due-desc' : 'due-asc'))}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition hover:bg-[var(--background)]"
           >
             <ArrowUpDown className="h-3.5 w-3.5" />
             {sortOrder === 'due-asc' ? 'Due Soonest' : 'Due Latest'}
@@ -196,9 +191,9 @@ export function AdminDashboard() {
 
       {/* Assignments List */}
       {filteredAssignments.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900">
-          <ClipboardList className="mx-auto h-8 w-8 text-slate-400" />
-          <p className="mt-3 text-sm font-semibold text-slate-800 dark:text-slate-200">
+        <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-10 text-center">
+          <ClipboardList className="mx-auto h-8 w-8 text-[var(--text-secondary)]" />
+          <p className="mt-3 text-sm font-semibold text-[var(--text-primary)]">
             {myCreatedAssignments.length === 0
               ? 'You have not created any assignments yet.'
               : 'No assignments match your filter.'}
@@ -207,7 +202,7 @@ export function AdminDashboard() {
             <button
               type="button"
               onClick={openCreateModal}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-[var(--text-light)] hover:bg-[var(--primary-hover)]"
             >
               <Plus className="h-3.5 w-3.5" />
               Create Your First Assignment

@@ -121,22 +121,74 @@ export const SEED_ASSIGNMENTS: Assignment[] = [
     assignedTo: ['student-1', 'student-3', 'student-5'],
     createdAt: daysFromToday(-4),
   },
+  {
+    id: 'asgn-6',
+    title: 'System Design & Caching Strategy',
+    description:
+      'Design a read-heavy URL shortener with Redis caching, eviction policies, and rate limiting. Upload your architecture diagram and write-up to the Drive folder.',
+    dueDate: daysFromToday(-3),
+    driveLink: 'https://drive.google.com/drive/folders/1system-design-caching-demo',
+    createdBy: 'admin-1',
+    assignedTo: 'all',
+    createdAt: daysFromToday(-10),
+  },
 ];
 
 export const SEED_SUBMISSIONS: SubmissionMap = {
   'asgn-1': {
-    'student-1': new Date(Date.now() - 86400000 * 2).toISOString(),
-    'student-2': new Date(Date.now() - 86400000 * 1).toISOString(),
-    'student-4': new Date(Date.now() - 3600000 * 12).toISOString(),
+    'student-1': {
+      submittedAt: new Date(Date.now() - 86400000 * 2).toISOString(),
+      isLate: false,
+      approvalStatus: 'approved',
+    },
+    'student-2': {
+      submittedAt: new Date(Date.now() - 86400000 * 1).toISOString(),
+      isLate: false,
+      approvalStatus: 'approved',
+    },
+    'student-4': {
+      submittedAt: new Date(Date.now() - 3600000 * 12).toISOString(),
+      isLate: false,
+      approvalStatus: 'approved',
+    },
   },
   'asgn-2': {
-    'student-1': new Date(Date.now() - 86400000 * 4).toISOString(),
-    'student-3': new Date(Date.now() - 86400000 * 3).toISOString(),
+    'student-1': {
+      submittedAt: new Date(Date.now() - 86400000 * 4).toISOString(),
+      isLate: false,
+      approvalStatus: 'approved',
+    },
+    'student-2': {
+      submittedAt: new Date(Date.now() - 3600000 * 6).toISOString(),
+      isLate: true,
+      approvalStatus: 'pending_approval',
+    },
+    'student-3': {
+      submittedAt: new Date(Date.now() - 86400000 * 3).toISOString(),
+      isLate: false,
+      approvalStatus: 'approved',
+    },
   },
   'asgn-4': {
-    'student-1': new Date(Date.now() - 86400000 * 1).toISOString(),
-    'student-2': new Date(Date.now() - 86400000 * 1).toISOString(),
-    'student-3': new Date(Date.now() - 3600000 * 5).toISOString(),
-    'student-5': new Date(Date.now() - 3600000 * 2).toISOString(),
+    'student-1': {
+      submittedAt: new Date(Date.now() - 86400000 * 1).toISOString(),
+      isLate: false,
+      approvalStatus: 'approved',
+    },
+    'student-2': {
+      submittedAt: new Date(Date.now() - 86400000 * 1).toISOString(),
+      isLate: false,
+      approvalStatus: 'approved',
+    },
+    'student-3': {
+      submittedAt: new Date(Date.now() - 3600000 * 5).toISOString(),
+      isLate: false,
+      approvalStatus: 'approved',
+    },
+    'student-5': {
+      submittedAt: new Date(Date.now() - 3600000 * 2).toISOString(),
+      isLate: false,
+      approvalStatus: 'approved',
+    },
   },
 };

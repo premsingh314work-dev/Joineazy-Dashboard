@@ -27,65 +27,59 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
       isActive
-        ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
-        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+        ? 'bg-[var(--primary-hover)] text-[var(--text-light)] shadow-xs'
+        : 'text-[var(--text-light)]/80 hover:bg-white/10 hover:text-[var(--text-light)]'
     }`;
 
   return (
     <>
       {isOpen && (
         <div
-          className="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs lg:hidden"
           onClick={onClose}
           aria-hidden="true"
         />
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-68 flex-col border-r border-slate-200 bg-white transition-transform duration-200 lg:static lg:z-auto lg:translate-x-0 dark:border-slate-800 dark:bg-slate-900 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-68 flex-col bg-[var(--sidebar)] text-[var(--text-light)] transition-transform duration-200 lg:static lg:z-auto lg:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
         aria-label="Sidebar Navigation"
       >
-        <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5 lg:hidden dark:border-slate-800">
-          <span className="text-sm font-bold text-slate-900 dark:text-white">Menu</span>
+        <div className="flex h-16 items-center justify-between border-b border-white/15 px-5 lg:hidden">
+          <span className="text-sm font-bold text-[var(--text-light)]">Menu</span>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close navigation menu"
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="rounded-lg p-1.5 text-[var(--text-light)]/80 hover:bg-white/10"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         <div className="p-4">
-          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-800/60">
+          <div className="rounded-2xl border border-white/15 bg-white/10 p-3.5">
             <div className="flex items-center gap-3">
               <div
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white ${
-                  isAdmin ? 'bg-indigo-600' : 'bg-emerald-600'
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-[var(--text-light)] ${
+                  isAdmin ? 'bg-[var(--primary-hover)]' : 'bg-[var(--secondary)]'
                 }`}
               >
                 {currentUser.avatarInitials}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                <p className="truncate text-sm font-semibold text-[var(--text-light)]">
                   {currentUser.name}
                 </p>
-                <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                <p className="truncate text-xs text-[var(--text-light)]/70">
                   {currentUser.department}
                 </p>
               </div>
             </div>
             <div className="mt-3 flex items-center justify-between">
-              <span
-                className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-semibold ${
-                  isAdmin
-                    ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300'
-                    : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                }`}
-              >
+              <span className="inline-flex items-center gap-1 rounded-lg bg-white/15 px-2 py-0.5 text-[11px] font-semibold text-[var(--text-light)]">
                 {isAdmin ? (
                   <>
                     <ShieldCheck className="h-3 w-3" /> Professor (Admin)
@@ -112,8 +106,8 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           </NavLink>
         </nav>
 
-        <div className="border-t border-slate-200 p-4 dark:border-slate-800">
-          <div className="mb-3 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+        <div className="border-t border-white/15 p-4">
+          <div className="mb-3 flex items-center gap-2 text-xs text-[var(--text-light)]/70">
             <BookOpen className="h-3.5 w-3.5 shrink-0" />
             <span>Saved locally in browser</span>
           </div>
@@ -124,7 +118,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
               onClose();
               navigate(dashboardPath);
             }}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-medium text-[var(--text-light)] transition hover:bg-white/20"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Reset Demo Data

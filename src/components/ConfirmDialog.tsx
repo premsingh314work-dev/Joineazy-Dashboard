@@ -43,22 +43,22 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+        className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start gap-4">
           <div
             className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
               isDanger
-                ? 'bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400'
-                : 'bg-indigo-100 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400'
+                ? 'bg-[var(--danger-bg)] text-[var(--danger)]'
+                : 'bg-[var(--success-bg)] text-[var(--success)]'
             }`}
           >
             {isDanger ? <AlertTriangle className="h-5 w-5" /> : <CheckCircle2 className="h-5 w-5" />}
@@ -66,11 +66,11 @@ export function ConfirmDialog({
           <div className="flex-1">
             <h3
               id="confirm-dialog-title"
-              className="text-base font-semibold text-slate-900 dark:text-slate-100"
+              className="text-base font-semibold text-[var(--text-primary)]"
             >
               {title}
             </h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+            <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">
               {message}
             </p>
           </div>
@@ -78,7 +78,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            className="rounded-lg p-1 text-[var(--text-secondary)] transition hover:bg-[var(--background)] hover:text-[var(--text-primary)]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -88,7 +88,7 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] transition hover:bg-[var(--background)]"
           >
             {cancelLabel}
           </button>
@@ -99,10 +99,10 @@ export function ConfirmDialog({
               onConfirm();
               onClose();
             }}
-            className={`rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-xs transition focus:outline-2 focus:outline-offset-2 ${
+            className={`rounded-xl px-4 py-2 text-sm font-semibold text-[var(--text-light)] shadow-xs transition focus:outline-2 focus:outline-offset-2 ${
               isDanger
-                ? 'bg-rose-600 hover:bg-rose-700 focus:outline-rose-600'
-                : 'bg-indigo-600 hover:bg-indigo-700 focus:outline-indigo-600'
+                ? 'bg-[var(--danger)] hover:opacity-90 focus:outline-[var(--danger)]'
+                : 'bg-[var(--primary)] hover:bg-[var(--primary-hover)] focus:outline-[var(--primary)]'
             }`}
           >
             {confirmLabel}

@@ -9,7 +9,28 @@ import {
 } from 'react';
 import { SEED_ASSIGNMENTS, SEED_SUBMISSIONS, SEED_USERS } from '../data/seedData';
 import { useLocalStorage } from '../hooks/useLocalStorage';
-import type { Assignment, AssignmentPayload, SubmissionMap, User } from '../types';
+import type {
+  Assignment,
+  AssignmentPayload,
+  SubmissionMap,
+  SubmissionRecord,
+  User,
+} from '../types';
+
+function normalizeSubmissionRecord(raw: unknown): SubmissionRecord | null {
+  if (!raw) return null;
+  if (typeof raw === 'string') {
+    return {
+      submittedAt: raw,
+      isLate: false,
+      approvalStatus: 'approved',
+    };
+  }
+  if (typeof raw === 'object' && 'submittedAt' in raw) {
+    return raw as SubmissionRecord;
+  }
+  return null;
+}
 
 interface AppContextValue {
   users: User[];
@@ -29,8 +50,14 @@ interface AppContextValue {
   updateAssignment: (id: string, updates: Partial<AssignmentPayload>) => boolean;
   deleteAssignment: (id: string) => boolean;
   markSubmitted: (assignmentId: string) => boolean;
+  reviewLateSubmission: (
+    assignmentId: string,
+    studentId: string,
+    decision: 'approved' | 'rejected'
+  ) => boolean;
   resetDemoData: () => void;
   getAssignedStudents: (assignment: Assignment | null | undefined) => User[];
+  getSubmissionRecord: (assignmentId: string, studentId: string) => SubmissionRecord | null;
   isSubmittedBy: (assignmentId: string, studentId: string) => boolean;
   getSubmissionTimestamp: (assignmentId: string, studentId: string) => string | null;
 }
@@ -178,13 +205,50 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setActionError('Only students can submit assignments.');
         return false;
       }
+      const targetAssignment = assignments.find((a) => a.id === assignmentId);
+      const isLate = targetAssignment
+        ? new Date() > new Date(`${targetAssignment.dueDate}T23:59:59`)
+        : false;
+
+      const record: SubmissionRecord = {
+        submittedAt: new Date().toISOString(),
+        isLate,
+        approvalStatus: isLate ? 'pending_approval' : 'approved',
+      };
+
       setSubmissions((prev) => ({
         ...prev,
         [assignmentId]: {
           ...(prev[assignmentId] || {}),
-          [currentUser.id]: new Date().toISOString(),
+          [currentUser.id]: record,
         },
       }));
+      return true;
+    },
+    [currentUser, assignments, setSubmissions]
+  );
+
+  const reviewLateSubmission = useCallback(
+    (assignmentId: string, studentId: string, decision: 'approved' | 'rejected') => {
+      if (!currentUser || currentUser.role !== 'admin') {
+        setActionError('Only professors (admins) can review late submissions.');
+        return false;
+      }
+      setSubmissions((prev) => {
+        const existing = normalizeSubmissionRecord(prev[assignmentId]?.[studentId]);
+        if (!existing) return prev;
+        return {
+          ...prev,
+          [assignmentId]: {
+            ...(prev[assignmentId] || {}),
+            [studentId]: {
+              ...existing,
+              approvalStatus: decision,
+              reviewedAt: new Date().toISOString(),
+            },
+          },
+        };
+      });
       return true;
     },
     [currentUser, setSubmissions]
@@ -206,13 +270,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [students]
   );
 
+  const getSubmissionRecord = useCallback(
+    (assignmentId: string, studentId: string): SubmissionRecord | null => {
+      return normalizeSubmissionRecord(submissions[assignmentId]?.[studentId]);
+    },
+    [submissions]
+  );
+
   const isSubmittedBy = useCallback(
-    (assignmentId: string, studentId: string) => Boolean(submissions[assignmentId]?.[studentId]),
+    (assignmentId: string, studentId: string) => {
+      const record = normalizeSubmissionRecord(submissions[assignmentId]?.[studentId]);
+      return Boolean(record && record.approvalStatus === 'approved');
+    },
     [submissions]
   );
 
   const getSubmissionTimestamp = useCallback(
-    (assignmentId: string, studentId: string) => submissions[assignmentId]?.[studentId] || null,
+    (assignmentId: string, studentId: string) => {
+      const record = normalizeSubmissionRecord(submissions[assignmentId]?.[studentId]);
+      return record?.submittedAt || null;
+    },
     [submissions]
   );
 
@@ -234,8 +311,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     updateAssignment,
     deleteAssignment,
     markSubmitted,
+    reviewLateSubmission,
     resetDemoData,
     getAssignedStudents,
+    getSubmissionRecord,
     isSubmittedBy,
     getSubmissionTimestamp,
   };

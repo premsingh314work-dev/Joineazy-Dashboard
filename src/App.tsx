@@ -35,7 +35,7 @@ function AppLayout() {
   const showSidebar = Boolean(currentUser) && location.pathname !== '/login';
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="flex min-h-screen flex-col bg-[var(--background)] text-[var(--text-primary)]">
       <Navbar onToggleSidebar={() => setSidebarOpen((prev) => !prev)} />
 
       <div className="flex flex-1">

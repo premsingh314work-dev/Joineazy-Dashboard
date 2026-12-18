@@ -2,14 +2,18 @@ import { useState } from 'react';
 import {
   AlertCircle,
   Calendar,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Clock,
   ExternalLink,
+  Hourglass,
   Pencil,
   Trash2,
   Users,
+  X,
+  XCircle,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import type { Assignment, Role } from '../types';
@@ -44,18 +48,22 @@ export function AssignmentCard({
   onEdit,
   onDelete,
 }: AssignmentCardProps) {
-  const { users, currentUser, getAssignedStudents, isSubmittedBy, getSubmissionTimestamp } =
-    useApp();
+  const {
+    users,
+    currentUser,
+    getAssignedStudents,
+    getSubmissionRecord,
+    isSubmittedBy,
+    reviewLateSubmission,
+  } = useApp();
   const [showStudents, setShowStudents] = useState(false);
 
   const creator = users.find((u) => u.id === assignment.createdBy);
   const overdue = isAssignmentOverdue(assignment.dueDate);
 
-  const studentSubmitted =
-    role === 'student' && currentUser ? isSubmittedBy(assignment.id, currentUser.id) : false;
-  const studentSubmittedAt =
+  const studentRecord =
     role === 'student' && currentUser
-      ? getSubmissionTimestamp(assignment.id, currentUser.id)
+      ? getSubmissionRecord(assignment.id, currentUser.id)
       : null;
 
   const assignedStudents = role === 'admin' ? getAssignedStudents(assignment) : [];
@@ -63,65 +71,109 @@ export function AssignmentCard({
     role === 'admin'
       ? assignedStudents.filter((s) => isSubmittedBy(assignment.id, s.id)).length
       : 0;
+  const latePendingCount =
+    role === 'admin'
+      ? assignedStudents.filter(
+          (s) => getSubmissionRecord(assignment.id, s.id)?.approvalStatus === 'pending_approval'
+        ).length
+      : 0;
 
-  const isStudentOverdue = role === 'student' && !studentSubmitted && overdue;
+  const isStudentOverdue = role === 'student' && !studentRecord && overdue;
+  const isStudentRejected =
+    role === 'student' && studentRecord?.approvalStatus === 'rejected';
+
+  const getStudentBadge = () => {
+    if (!studentRecord) {
+      if (overdue) {
+        return {
+          label: 'Overdue',
+          classes: 'bg-[var(--danger-bg)] text-[var(--danger)]',
+          icon: <AlertCircle className="h-3.5 w-3.5" />,
+        };
+      }
+      return {
+        label: 'Pending',
+        classes: 'bg-[var(--warning-bg)] text-[var(--warning)]',
+        icon: <Clock className="h-3.5 w-3.5" />,
+      };
+    }
+
+    if (studentRecord.approvalStatus === 'pending_approval') {
+      return {
+        label: 'Awaiting teacher approval',
+        classes: 'bg-[var(--warning-bg)] text-[var(--warning)]',
+        icon: <Hourglass className="h-3.5 w-3.5" />,
+      };
+    }
+
+    if (studentRecord.approvalStatus === 'rejected') {
+      return {
+        label: 'Late submission rejected',
+        classes: 'bg-[var(--danger-bg)] text-[var(--danger)]',
+        icon: <XCircle className="h-3.5 w-3.5" />,
+      };
+    }
+
+    if (studentRecord.isLate) {
+      return {
+        label: 'Late submission accepted',
+        classes: 'bg-[var(--success-bg)] text-[var(--success)]',
+        icon: <CheckCircle2 className="h-3.5 w-3.5" />,
+      };
+    }
+
+    return {
+      label: 'Submitted',
+      classes: 'bg-[var(--success-bg)] text-[var(--success)]',
+      icon: <CheckCircle2 className="h-3.5 w-3.5" />,
+    };
+  };
+
+  const studentBadge = role === 'student' ? getStudentBadge() : null;
 
   return (
     <article
-      className={`rounded-2xl border bg-white p-5 shadow-xs transition hover:shadow-md dark:bg-slate-900 ${
-        isStudentOverdue
-          ? 'border-rose-300 dark:border-rose-900/70'
-          : 'border-slate-200 dark:border-slate-800'
+      className={`rounded-2xl border bg-[var(--surface)] p-5 shadow-xs transition hover:shadow-md ${
+        isStudentOverdue || isStudentRejected
+          ? 'border-[var(--danger)]'
+          : 'border-[var(--border)]'
       }`}
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              {assignment.title}
-            </h3>
+            <h3 className="text-base font-bold text-[var(--text-primary)]">{assignment.title}</h3>
 
-            {role === 'student' && (
+            {role === 'student' && studentBadge && (
               <span
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                  studentSubmitted
-                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
-                    : isStudentOverdue
-                      ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300'
-                      : 'bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300'
-                }`}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${studentBadge.classes}`}
               >
-                {studentSubmitted ? (
-                  <>
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Submitted
-                  </>
-                ) : isStudentOverdue ? (
-                  <>
-                    <AlertCircle className="h-3.5 w-3.5" /> Overdue
-                  </>
-                ) : (
-                  <>
-                    <Clock className="h-3.5 w-3.5" /> Pending
-                  </>
-                )}
+                {studentBadge.icon} {studentBadge.label}
               </span>
             )}
 
             {role === 'admin' && overdue && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-700 dark:bg-rose-950/70 dark:text-rose-300">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--danger-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--danger)]">
                 Past Due
+              </span>
+            )}
+
+            {role === 'admin' && latePendingCount > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--warning-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--warning)]">
+                <Hourglass className="h-3 w-3" />
+                {latePendingCount} late pending
               </span>
             )}
           </div>
 
-          <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+          <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
             {assignment.description}
           </p>
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--text-secondary)]">
             <span
               className={`inline-flex items-center gap-1.5 font-medium ${
-                isStudentOverdue ? 'text-rose-600 dark:text-rose-400' : ''
+                isStudentOverdue ? 'text-[var(--danger)]' : ''
               }`}
             >
               <Calendar className="h-3.5 w-3.5" />
@@ -143,7 +195,7 @@ export function AssignmentCard({
               href={assignment.driveLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:text-indigo-700 hover:underline dark:text-indigo-400 dark:hover:text-indigo-300"
+              className="inline-flex items-center gap-1 font-semibold text-[var(--secondary)] hover:text-[var(--primary)] hover:underline"
             >
               <ExternalLink className="h-3.5 w-3.5" />
               Drive Submission Folder
@@ -153,24 +205,40 @@ export function AssignmentCard({
 
         {role === 'student' && (
           <div className="shrink-0 sm:text-right">
-            {studentSubmitted ? (
-              <div className="rounded-xl bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-                <p className="font-semibold">Completed</p>
-                {studentSubmittedAt && (
-                  <p className="mt-0.5 text-[11px] opacity-80">
-                    {new Date(studentSubmittedAt).toLocaleDateString()}
-                  </p>
-                )}
-              </div>
-            ) : (
+            {!studentRecord ? (
               <button
                 type="button"
                 onClick={() => onRequestSubmit?.(assignment)}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-700 sm:w-auto"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 py-2.5 text-xs font-semibold text-[var(--text-light)] shadow-xs transition hover:bg-[var(--primary-hover)] sm:w-auto"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 Yes, I have submitted
               </button>
+            ) : studentRecord.approvalStatus === 'pending_approval' ? (
+              <div className="rounded-xl bg-[var(--warning-bg)] px-3.5 py-2 text-xs font-medium text-[var(--warning)]">
+                <p className="font-semibold">Awaiting teacher approval</p>
+                <p className="mt-0.5 text-[11px] opacity-85">
+                  Submitted {new Date(studentRecord.submittedAt).toLocaleDateString()}
+                </p>
+              </div>
+            ) : studentRecord.approvalStatus === 'rejected' ? (
+              <div className="rounded-xl bg-[var(--danger-bg)] px-3.5 py-2 text-xs font-medium text-[var(--danger)]">
+                <p className="font-semibold">Late submission rejected</p>
+                {studentRecord.reviewedAt && (
+                  <p className="mt-0.5 text-[11px] opacity-85">
+                    Reviewed {new Date(studentRecord.reviewedAt).toLocaleDateString()}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="rounded-xl bg-[var(--success-bg)] px-3.5 py-2 text-xs font-medium text-[var(--success)]">
+                <p className="font-semibold">
+                  {studentRecord.isLate ? 'Late submission accepted' : 'Submitted'}
+                </p>
+                <p className="mt-0.5 text-[11px] opacity-85">
+                  {new Date(studentRecord.submittedAt).toLocaleDateString()}
+                </p>
+              </div>
             )}
           </div>
         )}
@@ -181,7 +249,7 @@ export function AssignmentCard({
               type="button"
               onClick={() => onEdit?.(assignment)}
               aria-label={`Edit ${assignment.title}`}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] transition hover:bg-[var(--background)]"
             >
               <Pencil className="h-3.5 w-3.5" />
               Edit
@@ -190,7 +258,7 @@ export function AssignmentCard({
               type="button"
               onClick={() => onDelete?.(assignment)}
               aria-label={`Delete ${assignment.title}`}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 transition hover:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--danger)]/20 bg-[var(--danger-bg)] px-3 py-2 text-xs font-medium text-[var(--danger)] transition hover:opacity-90"
             >
               <Trash2 className="h-3.5 w-3.5" />
               Delete
@@ -200,7 +268,7 @@ export function AssignmentCard({
       </div>
 
       {role === 'admin' && (
-        <div className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-800">
+        <div className="mt-4 border-t border-[var(--border)] pt-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex-1">
               <ProgressBar
@@ -214,7 +282,7 @@ export function AssignmentCard({
               type="button"
               onClick={() => setShowStudents((prev) => !prev)}
               aria-expanded={showStudents}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition hover:bg-[var(--border)]"
             >
               <span>{showStudents ? 'Hide Student Statuses' : 'View Student Statuses'}</span>
               {showStudents ? (
@@ -228,29 +296,72 @@ export function AssignmentCard({
           {showStudents && (
             <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {assignedStudents.map((student) => {
-                const submitted = isSubmittedBy(assignment.id, student.id);
+                const record = getSubmissionRecord(assignment.id, student.id);
+
+                let statusLabel = 'Not submitted';
+                let statusClasses = 'bg-[var(--border)] text-[var(--text-secondary)]';
+
+                if (record) {
+                  if (record.approvalStatus === 'pending_approval') {
+                    statusLabel = 'Late submission pending';
+                    statusClasses = 'bg-[var(--warning-bg)] text-[var(--warning)]';
+                  } else if (record.approvalStatus === 'rejected') {
+                    statusLabel = 'Rejected';
+                    statusClasses = 'bg-[var(--danger-bg)] text-[var(--danger)]';
+                  } else if (record.isLate) {
+                    statusLabel = 'Accepted late';
+                    statusClasses = 'bg-[var(--success-bg)] text-[var(--success)]';
+                  } else {
+                    statusLabel = 'Submitted';
+                    statusClasses = 'bg-[var(--success-bg)] text-[var(--success)]';
+                  }
+                }
+
                 return (
                   <div
                     key={student.id}
-                    className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-800/60"
+                    className="flex flex-col justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2.5 text-xs"
                   >
-                    <div className="min-w-0 pr-2">
-                      <p className="truncate font-semibold text-slate-800 dark:text-slate-100">
-                        {student.name}
-                      </p>
-                      <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
-                        {student.department}
-                      </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-[var(--text-primary)]">
+                          {student.name}
+                        </p>
+                        <p className="truncate text-[11px] text-[var(--text-secondary)]">
+                          {student.department}
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${statusClasses}`}
+                      >
+                        {statusLabel}
+                      </span>
                     </div>
-                    <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                        submitted
-                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
-                          : 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
-                      }`}
-                    >
-                      {submitted ? 'Submitted' : 'Not Submitted'}
-                    </span>
+
+                    {record?.approvalStatus === 'pending_approval' && (
+                      <div className="flex items-center gap-1.5 border-t border-[var(--border)] pt-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            reviewLateSubmission(assignment.id, student.id, 'approved')
+                          }
+                          className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-[var(--success)] px-2 py-1 text-[11px] font-semibold text-[var(--text-light)] transition hover:opacity-90"
+                        >
+                          <Check className="h-3 w-3" />
+                          Accept
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            reviewLateSubmission(assignment.id, student.id, 'rejected')
+                          }
+                          className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-[var(--danger)] px-2 py-1 text-[11px] font-semibold text-[var(--text-light)] transition hover:opacity-90"
+                        >
+                          <X className="h-3 w-3" />
+                          Reject
+                        </button>
+                      </div>
+                    )}
                   </div>
                 );
               })}

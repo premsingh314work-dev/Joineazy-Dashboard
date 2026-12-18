@@ -30,5 +30,14 @@ export interface AssignmentPayload {
   assignedTo: AssignedTo;
 }
 
-/** Map of assignmentId -> { [studentId]: isoTimestamp } */
-export type SubmissionMap = Record<string, Record<string, string>>;
+export type SubmissionApprovalStatus = 'approved' | 'pending_approval' | 'rejected';
+
+export interface SubmissionRecord {
+  submittedAt: string;
+  isLate: boolean;
+  approvalStatus: SubmissionApprovalStatus;
+  reviewedAt?: string;
+}
+
+/** Map of assignmentId -> { [studentId]: SubmissionRecord } */
+export type SubmissionMap = Record<string, Record<string, SubmissionRecord>>;
