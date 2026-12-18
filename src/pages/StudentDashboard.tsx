@@ -1,20 +1,37 @@
 import { useMemo, useState } from 'react';
-import {
-  AlertCircle,
-  ArrowUpDown,
-  BookOpenCheck,
-  CheckCircle2,
-  Clock,
-  Search,
-} from 'lucide-react';
 import { AssignmentCard, isAssignmentOverdue } from '../components/AssignmentCard';
-import { ConfirmDialog } from '../components/ConfirmDialog';
+import { AssignmentStatusDial, type DialSegment } from '../components/AssignmentStatusDial';
+import { ErrorBanner } from '../components/ErrorBanner';
+import { ListToolbar, type FilterOption } from '../components/ListToolbar';
+import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { ProgressBar } from '../components/ProgressBar';
+import { SubmissionConfirmModal } from '../components/SubmissionConfirmModal';
 import { useApp } from '../context/AppContext';
-import type { Assignment } from '../types';
+import type { Assignment, SubmissionRecord } from '../types';
 
-type StatusFilter = 'all' | 'pending' | 'submitted' | 'overdue';
+type AssignmentStatusCategory = 'submitted' | 'pending' | 'awaiting_approval' | 'overdue';
+type StatusFilter = 'all' | AssignmentStatusCategory;
 type SortOrder = 'due-asc' | 'due-desc';
+
+const STUDENT_FILTER_OPTIONS: readonly FilterOption<StatusFilter>[] = [
+  { id: 'all', label: 'All' },
+  { id: 'pending', label: 'Pending' },
+  { id: 'awaiting_approval', label: 'Awaiting Approval' },
+  { id: 'overdue', label: 'Overdue' },
+  { id: 'submitted', label: 'Submitted' },
+];
+
+function getAssignmentStatusCategory(
+  assignment: Assignment,
+  record: SubmissionRecord | null
+): AssignmentStatusCategory {
+  if (record?.approvalStatus === 'approved') return 'submitted';
+  if (record?.approvalStatus === 'pending_approval') return 'awaiting_approval';
+  if (record?.approvalStatus === 'rejected' || isAssignmentOverdue(assignment.dueDate)) {
+    return 'overdue';
+  }
+  return 'pending';
+}
 
 export function StudentDashboard() {
   const {
@@ -24,7 +41,6 @@ export function StudentDashboard() {
     error,
     clearError,
     getSubmissionRecord,
-    isSubmittedBy,
     markSubmitted,
   } = useApp();
 
@@ -36,52 +52,87 @@ export function StudentDashboard() {
   const myAssignments = useMemo(() => {
     if (!currentUser) return [];
     return assignments.filter(
-      (a) =>
-        a.assignedTo === 'all' ||
-        (Array.isArray(a.assignedTo) && a.assignedTo.includes(currentUser.id))
+      (assignment) =>
+        assignment.assignedTo === 'all' ||
+        (Array.isArray(assignment.assignedTo) && assignment.assignedTo.includes(currentUser.id))
     );
   }, [assignments, currentUser]);
 
   const stats = useMemo(() => {
-    if (!currentUser) return { total: 0, submitted: 0, pending: 0, overdue: 0 };
-    let submitted = 0;
-    let overdue = 0;
-    let pending = 0;
-
-    for (const asgn of myAssignments) {
-      const record = getSubmissionRecord(asgn.id, currentUser.id);
-      if (record?.approvalStatus === 'approved') {
-        submitted += 1;
-      } else if (record?.approvalStatus === 'pending_approval') {
-        pending += 1;
-      } else if (record?.approvalStatus === 'rejected' || isAssignmentOverdue(asgn.dueDate)) {
-        overdue += 1;
-      } else {
-        pending += 1;
-      }
+    if (!currentUser) {
+      return { total: 0, submitted: 0, pending: 0, awaitingApproval: 0, overdue: 0 };
     }
-    return { total: myAssignments.length, submitted, pending, overdue };
+    let submitted = 0;
+    let pending = 0;
+    let awaitingApproval = 0;
+    let overdue = 0;
+
+    for (const assignment of myAssignments) {
+      const category = getAssignmentStatusCategory(
+        assignment,
+        getSubmissionRecord(assignment.id, currentUser.id)
+      );
+      if (category === 'submitted') submitted += 1;
+      else if (category === 'awaiting_approval') awaitingApproval += 1;
+      else if (category === 'overdue') overdue += 1;
+      else pending += 1;
+    }
+
+    return { total: myAssignments.length, submitted, pending, awaitingApproval, overdue };
   }, [myAssignments, currentUser, getSubmissionRecord]);
+
+  const dialSegments: DialSegment[] = useMemo(
+    () => [
+      {
+        key: 'submitted',
+        label: 'Submitted',
+        count: stats.submitted,
+        color: 'var(--color-success)',
+      },
+      {
+        key: 'pending',
+        label: 'Pending',
+        count: stats.pending,
+        color: 'var(--color-secondary)',
+      },
+      {
+        key: 'awaiting_approval',
+        label: 'Awaiting Teacher Approval',
+        count: stats.awaitingApproval,
+        color: 'var(--color-accent)',
+      },
+      {
+        key: 'overdue',
+        label: 'Overdue',
+        count: stats.overdue,
+        color: 'var(--color-danger)',
+      },
+    ],
+    [stats]
+  );
+
+  const handleDialSelect = (key: string) => {
+    const next = key as StatusFilter;
+    setStatusFilter((prev) => (prev === next ? 'all' : next));
+  };
 
   const filteredAssignments = useMemo(() => {
     if (!currentUser) return [];
-    const q = searchQuery.trim().toLowerCase();
+    const query = searchQuery.trim().toLowerCase();
 
     return myAssignments
-      .filter((asgn) => {
-        const record = getSubmissionRecord(asgn.id, currentUser.id);
-        const isApproved = isSubmittedBy(asgn.id, currentUser.id);
-        const isAwaiting = record?.approvalStatus === 'pending_approval';
-        const isRejected = record?.approvalStatus === 'rejected';
-        const isOver = !record && isAssignmentOverdue(asgn.dueDate);
+      .filter((assignment) => {
+        if (statusFilter !== 'all') {
+          const category = getAssignmentStatusCategory(
+            assignment,
+            getSubmissionRecord(assignment.id, currentUser.id)
+          );
+          if (category !== statusFilter) return false;
+        }
 
-        if (statusFilter === 'submitted' && !isApproved) return false;
-        if (statusFilter === 'pending' && (isApproved || isOver || isRejected)) return false;
-        if (statusFilter === 'overdue' && !(isOver || isRejected || isAwaiting)) return false;
-
-        if (q) {
-          const matchesTitle = asgn.title.toLowerCase().includes(q);
-          const matchesDesc = asgn.description.toLowerCase().includes(q);
+        if (query) {
+          const matchesTitle = assignment.title.toLowerCase().includes(query);
+          const matchesDesc = assignment.description.toLowerCase().includes(query);
           if (!matchesTitle && !matchesDesc) return false;
         }
         return true;
@@ -91,148 +142,111 @@ export function StudentDashboard() {
         const timeB = new Date(b.dueDate).getTime();
         return sortOrder === 'due-asc' ? timeA - timeB : timeB - timeA;
       });
-  }, [
-    myAssignments,
-    currentUser,
-    getSubmissionRecord,
-    isSubmittedBy,
-    statusFilter,
-    searchQuery,
-    sortOrder,
-  ]);
+  }, [myAssignments, currentUser, getSubmissionRecord, statusFilter, searchQuery, sortOrder]);
 
   if (isLoading) {
-    return (
-      <div className="space-y-4">
-        <div className="h-32 animate-pulse rounded-2xl bg-[var(--border)]" />
-        <div className="h-40 animate-pulse rounded-2xl bg-[var(--border)]" />
-        <div className="h-40 animate-pulse rounded-2xl bg-[var(--border)]" />
-      </div>
-    );
+    return <LoadingSkeleton rows={3} />;
   }
 
   return (
     <div className="space-y-6">
-      {error && (
-        <div
-          role="alert"
-          className="flex items-center justify-between rounded-2xl border border-[var(--danger)]/30 bg-[var(--danger-bg)] px-4 py-3 text-sm text-[var(--danger)]"
-        >
-          <span>{error}</span>
-          <button type="button" onClick={clearError} className="text-xs font-semibold underline">
-            Dismiss
-          </button>
-        </div>
-      )}
+      <ErrorBanner error={error} onDismiss={clearError} />
 
-      {/* Header & Overall Progress */}
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-xs sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-baseline sm:justify-between">
           <div>
-            <h1 className="text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
+            <h1 className="text-2xl font-semibold text-[var(--text-primary)] sm:text-3xl">
               My Assignments
             </h1>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">
-              Track your deadlines, open Drive folders, and confirm submissions.
+              Check due dates, open Drive folders, and confirm when you&apos;ve uploaded your work.
             </p>
           </div>
-          <div className="flex items-center gap-2 rounded-xl bg-[var(--success-bg)] px-4 py-2.5 text-[var(--primary)]">
-            <BookOpenCheck className="h-5 w-5" />
-            <span className="text-sm font-bold">
-              {stats.submitted} of {stats.total} submitted
-            </span>
-          </div>
+          <span className="text-sm font-medium text-[var(--text-primary)]">
+            {stats.submitted} of {stats.total} submitted
+          </span>
         </div>
 
         <div className="mt-5">
           <ProgressBar
             value={stats.submitted}
             max={stats.total}
-            label="Overall Completion Progress"
-            size="lg"
+            label="Overall completion"
+            size="md"
           />
         </div>
 
-        <div className="mt-5 grid grid-cols-3 gap-3">
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
-              <CheckCircle2 className="h-3.5 w-3.5 text-[var(--success)]" />
-              Submitted
-            </div>
-            <p className="mt-1 text-lg font-bold text-[var(--text-primary)]">
-              {stats.submitted}
-            </p>
-          </div>
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
-              <Clock className="h-3.5 w-3.5 text-[var(--warning)]" />
-              Pending
-            </div>
-            <p className="mt-1 text-lg font-bold text-[var(--text-primary)]">{stats.pending}</p>
-          </div>
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
-              <AlertCircle className="h-3.5 w-3.5 text-[var(--danger)]" />
-              Overdue
-            </div>
-            <p className="mt-1 text-lg font-bold text-[var(--text-primary)]">{stats.overdue}</p>
-          </div>
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--text-secondary)]">
+          <span>
+            Submitted:{' '}
+            <strong className="font-semibold text-[var(--text-primary)]">{stats.submitted}</strong>
+          </span>
+          <span aria-hidden="true" className="text-[var(--border)]">
+            |
+          </span>
+          <span>
+            Pending:{' '}
+            <strong className="font-semibold text-[var(--text-primary)]">
+              {stats.pending + stats.awaitingApproval}
+            </strong>
+          </span>
+          <span aria-hidden="true" className="text-[var(--border)]">
+            |
+          </span>
+          <span>
+            Overdue:{' '}
+            <strong className="font-semibold text-[var(--text-primary)]">{stats.overdue}</strong>
+          </span>
         </div>
-      </section>
 
-      {/* Search, Filter & Sort */}
-      <section className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative flex-1 sm:max-w-xs">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]" />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search assignments..."
-            aria-label="Search assignments"
-            className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2 pr-3.5 pl-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/70 focus:border-[var(--primary)] focus:outline-none"
+        <div className="mt-6 border-t border-[var(--border)] pt-5">
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                Assignment Status Dial
+              </h2>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Select a segment or label to filter the list.
+              </p>
+            </div>
+            {statusFilter !== 'all' && (
+              <button
+                type="button"
+                onClick={() => setStatusFilter('all')}
+                className="text-xs font-medium text-[var(--secondary)] hover:text-[var(--primary)] hover:underline"
+              >
+                Reset filter
+              </button>
+            )}
+          </div>
+
+          <AssignmentStatusDial
+            segments={dialSegments}
+            total={stats.total}
+            activeKey={statusFilter}
+            onSelectSegment={handleDialSelect}
           />
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {(['all', 'pending', 'overdue', 'submitted'] as StatusFilter[]).map((status) => (
-            <button
-              key={status}
-              type="button"
-              onClick={() => setStatusFilter(status)}
-              className={`rounded-xl px-3 py-1.5 text-xs font-semibold capitalize transition ${
-                statusFilter === status
-                  ? 'bg-[var(--primary)] text-[var(--text-light)] shadow-xs'
-                  : 'border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--background)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              {status}
-            </button>
-          ))}
-
-          <button
-            type="button"
-            onClick={() => setSortOrder((prev) => (prev === 'due-asc' ? 'due-desc' : 'due-asc'))}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition hover:bg-[var(--background)]"
-          >
-            <ArrowUpDown className="h-3.5 w-3.5" />
-            {sortOrder === 'due-asc' ? 'Due Soonest' : 'Due Latest'}
-          </button>
-        </div>
       </section>
 
-      {/* Assignments List */}
+      <ListToolbar
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Search assignments..."
+        searchAriaLabel="Search assignments"
+        filterOptions={STUDENT_FILTER_OPTIONS}
+        activeFilter={statusFilter}
+        onFilterChange={setStatusFilter}
+        sortOrder={sortOrder}
+        onToggleSort={() => setSortOrder((prev) => (prev === 'due-asc' ? 'due-desc' : 'due-asc'))}
+      />
+
       {filteredAssignments.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-10 text-center">
-          <p className="text-sm font-semibold text-[var(--text-primary)]">
-            No assignments match your current filter.
-          </p>
-          <p className="mt-1 text-xs text-[var(--text-secondary)]">
-            {myAssignments.length === 0
-              ? 'You have no assignments assigned yet.'
-              : 'Try clearing your search or selecting "All".'}
-          </p>
-        </div>
+        <p className="py-10 text-center text-sm text-[var(--text-secondary)]">
+          {myAssignments.length === 0
+            ? 'No assignments have been assigned to you yet.'
+            : 'No assignments match the current search or filter.'}
+        </p>
       ) : (
         <div className="space-y-4">
           {filteredAssignments.map((assignment) => (
@@ -240,31 +254,18 @@ export function StudentDashboard() {
               key={assignment.id}
               assignment={assignment}
               role="student"
-              onRequestSubmit={(asgn) => setPendingSubmitAssignment(asgn)}
+              onRequestSubmit={(selected) => setPendingSubmitAssignment(selected)}
             />
           ))}
         </div>
       )}
 
-      <ConfirmDialog
-        isOpen={Boolean(pendingSubmitAssignment)}
+      <SubmissionConfirmModal
+        assignment={pendingSubmitAssignment}
         onClose={() => setPendingSubmitAssignment(null)}
-        onConfirm={() => {
-          if (pendingSubmitAssignment) {
-            markSubmitted(pendingSubmitAssignment.id);
-          }
+        onConfirm={(assignmentId, submittedFileUrl) => {
+          markSubmitted(assignmentId, submittedFileUrl);
         }}
-        title="Confirm Final Submission"
-        message={
-          pendingSubmitAssignment
-            ? isAssignmentOverdue(pendingSubmitAssignment.dueDate)
-              ? `The deadline for "${pendingSubmitAssignment.title}" has passed. Confirming will submit your work as a late submission awaiting teacher approval.`
-              : `Are you sure you have uploaded your work for "${pendingSubmitAssignment.title}" to the Google Drive folder? Confirming will mark this assignment as Submitted.`
-            : ''
-        }
-        confirmLabel="Confirm Submission"
-        cancelLabel="Go Back"
-        tone="primary"
       />
     </div>
   );
