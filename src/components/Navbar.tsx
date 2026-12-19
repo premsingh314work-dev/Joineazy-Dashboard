@@ -48,10 +48,10 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
               <button
                 type="button"
                 onClick={() => navigate('/login')}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--background)]"
+                className="hidden items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--background)] lg:inline-flex"
               >
                 <Users className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Switch account</span>
+                <span>Switch account</span>
               </button>
 
               <button

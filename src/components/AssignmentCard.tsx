@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState } from "react";
 import {
   Calendar,
   Check,
@@ -9,32 +9,50 @@ import {
   Trash2,
   Users,
   X,
-} from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import type { Assignment, Role, SubmissionRecord } from '../types';
-import { ProgressBar } from './ProgressBar';
+} from "lucide-react";
+import { useApp } from "../context/AppContext";
+import type { Assignment, Role, SubmissionRecord } from "../types";
+import { ProgressBar } from "./ProgressBar";
 
 export function isAssignmentOverdue(dueDate: string): boolean {
   if (!dueDate) return false;
   return new Date(`${dueDate}T23:59:59`) < new Date();
 }
 
+export function formatDateDDMMYYYY(dateInput: string): string {
+  if (!dateInput) return "No date";
+  const date = dateInput.includes("T")
+    ? new Date(dateInput)
+    : new Date(`${dateInput}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return dateInput;
+  const day = String(date.getDate()).padStart(2, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const year = date.getFullYear();
+  return `${day}/${month}/${year}`;
+}
+
 export function formatDueDate(dueDate: string): string {
-  if (!dueDate) return 'No due date';
-  return new Date(`${dueDate}T00:00:00`).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
+  if (!dueDate) return "No due date";
+  return formatDateDDMMYYYY(dueDate);
+}
+
+function formatDateTimeDDMMYYYY(isoString: string): string {
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return isoString;
+  const time = date.toLocaleTimeString(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
   });
+  return `${formatDateDDMMYYYY(isoString)}, ${time}`;
 }
 
 type StatusKey =
-  | 'overdue'
-  | 'pending'
-  | 'pending_approval'
-  | 'rejected'
-  | 'accepted_late'
-  | 'submitted';
+  | "overdue"
+  | "pending"
+  | "pending_approval"
+  | "rejected"
+  | "accepted_late"
+  | "submitted";
 
 interface StatusMeta {
   studentLabel: string;
@@ -45,47 +63,48 @@ interface StatusMeta {
 
 const STATUS_META: Record<StatusKey, StatusMeta> = {
   overdue: {
-    studentLabel: 'Overdue',
-    adminLabel: 'Not submitted',
-    badgeClass: 'bg-[var(--danger-bg)] text-[var(--danger)]',
-    adminBadgeClass: 'bg-[var(--border)] text-[var(--text-secondary)]',
+    studentLabel: "Overdue",
+    adminLabel: "Not submitted",
+    badgeClass: "bg-[var(--danger-bg)] text-[var(--danger)]",
+    adminBadgeClass: "bg-[var(--border)] text-[var(--text-secondary)]",
   },
   pending: {
-    studentLabel: 'Pending',
-    adminLabel: 'Not submitted',
-    badgeClass: 'bg-[var(--warning-bg)] text-[var(--warning)]',
-    adminBadgeClass: 'bg-[var(--border)] text-[var(--text-secondary)]',
+    studentLabel: "Pending",
+    adminLabel: "Not submitted",
+    badgeClass: "bg-[var(--warning-bg)] text-[var(--warning)]",
+    adminBadgeClass: "bg-[var(--border)] text-[var(--text-secondary)]",
   },
   pending_approval: {
-    studentLabel: 'Awaiting teacher approval',
-    adminLabel: 'Late submission pending',
-    badgeClass: 'bg-[var(--warning-bg)] text-[var(--warning)]',
+    studentLabel: "Awaiting teacher approval",
+    adminLabel: "Late submission pending",
+    badgeClass: "bg-[var(--warning-bg)] text-[var(--warning)]",
   },
   rejected: {
-    studentLabel: 'Late submission rejected',
-    adminLabel: 'Rejected',
-    badgeClass: 'bg-[var(--danger-bg)] text-[var(--danger)]',
+    studentLabel: "Late submission rejected",
+    adminLabel: "Rejected",
+    badgeClass: "bg-[var(--danger-bg)] text-[var(--danger)]",
   },
   accepted_late: {
-    studentLabel: 'Late submission accepted',
-    adminLabel: 'Accepted late',
-    badgeClass: 'bg-[var(--success-bg)] text-[var(--success)]',
+    studentLabel: "Late submission accepted",
+    adminLabel: "Accepted late",
+    badgeClass: "bg-[var(--success-bg)] text-[var(--success)]",
   },
   submitted: {
-    studentLabel: 'Submitted',
-    adminLabel: 'Submitted',
-    badgeClass: 'bg-[var(--success-bg)] text-[var(--success)]',
+    studentLabel: "Submitted",
+    adminLabel: "Submitted",
+    badgeClass: "bg-[var(--success-bg)] text-[var(--success)]",
   },
 };
 
 function getSubmissionStatusMeta(
   record: SubmissionRecord | null,
-  overdue: boolean
+  overdue: boolean,
 ): StatusMeta {
-  if (!record) return STATUS_META[overdue ? 'overdue' : 'pending'];
-  if (record.approvalStatus === 'pending_approval') return STATUS_META.pending_approval;
-  if (record.approvalStatus === 'rejected') return STATUS_META.rejected;
-  return STATUS_META[record.isLate ? 'accepted_late' : 'submitted'];
+  if (!record) return STATUS_META[overdue ? "overdue" : "pending"];
+  if (record.approvalStatus === "pending_approval")
+    return STATUS_META.pending_approval;
+  if (record.approvalStatus === "rejected") return STATUS_META.rejected;
+  return STATUS_META[record.isLate ? "accepted_late" : "submitted"];
 }
 
 interface AssignmentCardProps {
@@ -117,35 +136,39 @@ export function AssignmentCard({
   const overdue = isAssignmentOverdue(assignment.dueDate);
 
   const studentRecord =
-    role === 'student' && currentUser
+    role === "student" && currentUser
       ? getSubmissionRecord(assignment.id, currentUser.id)
       : null;
   const studentStatus =
-    role === 'student' ? getSubmissionStatusMeta(studentRecord, overdue) : null;
+    role === "student" ? getSubmissionStatusMeta(studentRecord, overdue) : null;
 
-  const assignedStudents = role === 'admin' ? getAssignedStudents(assignment) : [];
+  const assignedStudents =
+    role === "admin" ? getAssignedStudents(assignment) : [];
   const submittedCount =
-    role === 'admin'
-      ? assignedStudents.filter((student) => isSubmittedBy(assignment.id, student.id)).length
+    role === "admin"
+      ? assignedStudents.filter((student) =>
+          isSubmittedBy(assignment.id, student.id),
+        ).length
       : 0;
   const latePendingCount =
-    role === 'admin'
+    role === "admin"
       ? assignedStudents.filter(
           (student) =>
-            getSubmissionRecord(assignment.id, student.id)?.approvalStatus === 'pending_approval'
+            getSubmissionRecord(assignment.id, student.id)?.approvalStatus ===
+            "pending_approval",
         ).length
       : 0;
 
-  const isStudentOverdue = role === 'student' && !studentRecord && overdue;
+  const isStudentOverdue = role === "student" && !studentRecord && overdue;
   const isStudentRejected =
-    role === 'student' && studentRecord?.approvalStatus === 'rejected';
+    role === "student" && studentRecord?.approvalStatus === "rejected";
 
   return (
     <article
       className={`rounded-lg border bg-[var(--surface)] p-5 ${
         isStudentOverdue || isStudentRejected
-          ? 'border-[var(--danger)]'
-          : 'border-[var(--border)]'
+          ? "border-[var(--danger)]"
+          : "border-[var(--border)]"
       }`}
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -155,7 +178,7 @@ export function AssignmentCard({
               {assignment.title}
             </h3>
 
-            {role === 'student' && studentStatus && (
+            {role === "student" && studentStatus && (
               <span
                 className={`rounded px-2 py-0.5 text-xs font-medium ${studentStatus.badgeClass}`}
               >
@@ -163,13 +186,13 @@ export function AssignmentCard({
               </span>
             )}
 
-            {role === 'admin' && overdue && (
+            {role === "admin" && overdue && (
               <span className="rounded bg-[var(--danger-bg)] px-2 py-0.5 text-xs font-medium text-[var(--danger)]">
                 Overdue
               </span>
             )}
 
-            {role === 'admin' && latePendingCount > 0 && (
+            {role === "admin" && latePendingCount > 0 && (
               <span className="rounded bg-[var(--warning-bg)] px-2 py-0.5 text-xs font-medium text-[var(--warning)]">
                 {latePendingCount} late pending
               </span>
@@ -183,21 +206,23 @@ export function AssignmentCard({
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--text-secondary)]">
             <span
               className={`inline-flex items-center gap-1.5 font-medium ${
-                isStudentOverdue ? 'text-[var(--danger)]' : ''
+                isStudentOverdue ? "text-[var(--danger)]" : ""
               }`}
             >
               <Calendar className="h-3.5 w-3.5" />
               Due {formatDueDate(assignment.dueDate)}
             </span>
 
-            {role === 'student' && creator && <span>Assigned by {creator.name}</span>}
+            {role === "student" && creator && (
+              <span>Assigned by {creator.name}</span>
+            )}
 
-            {role === 'admin' && (
+            {role === "admin" && (
               <span className="inline-flex items-center gap-1.5">
                 <Users className="h-3.5 w-3.5" />
-                {assignment.assignedTo === 'all'
+                {assignment.assignedTo === "all"
                   ? `All Students (${assignedStudents.length})`
-                  : `${assignedStudents.length} Selected Student${assignedStudents.length === 1 ? '' : 's'}`}
+                  : `${assignedStudents.length} Selected Student${assignedStudents.length === 1 ? "" : "s"}`}
               </span>
             )}
 
@@ -213,7 +238,7 @@ export function AssignmentCard({
           </div>
         </div>
 
-        {role === 'student' && studentStatus && (
+        {role === "student" && studentStatus && (
           <div className="shrink-0 sm:text-right">
             {!studentRecord ? (
               <button
@@ -228,11 +253,12 @@ export function AssignmentCard({
                 <div
                   className={`rounded-md px-3 py-2 text-xs font-medium ${studentStatus.badgeClass}`}
                 >
-                  <p>{studentStatus.studentLabel}</p>
+                  {/* <p>{studentStatus.studentLabel}</p> */}
                   <p className="mt-0.5 text-[11px] opacity-85">
-                    {studentRecord.approvalStatus === 'rejected' && studentRecord.reviewedAt
-                      ? `Reviewed ${new Date(studentRecord.reviewedAt).toLocaleDateString()}`
-                      : `Submitted ${new Date(studentRecord.submittedAt).toLocaleDateString()}`}
+                    {studentRecord.approvalStatus === "rejected" &&
+                    studentRecord.reviewedAt
+                      ? `Reviewed on ${formatDateDDMMYYYY(studentRecord.reviewedAt)}`
+                      : `Submitted on ${formatDateDDMMYYYY(studentRecord.submittedAt)}`}
                   </p>
                 </div>
 
@@ -252,7 +278,7 @@ export function AssignmentCard({
           </div>
         )}
 
-        {role === 'admin' && (
+        {role === "admin" && (
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
@@ -276,7 +302,7 @@ export function AssignmentCard({
         )}
       </div>
 
-      {role === 'admin' && (
+      {role === "admin" && (
         <div className="mt-4 border-t border-[var(--border)] pt-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex-1">
@@ -293,7 +319,11 @@ export function AssignmentCard({
               aria-expanded={showStudents}
               className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--border)]"
             >
-              <span>{showStudents ? 'Hide Student Statuses' : 'View Student Statuses'}</span>
+              <span>
+                {showStudents
+                  ? "Hide Student Statuses"
+                  : "View Student Statuses"}
+              </span>
               {showStudents ? (
                 <ChevronUp className="h-3.5 w-3.5" />
               ) : (
@@ -334,14 +364,9 @@ export function AssignmentCard({
                     {record && (
                       <div className="space-y-1 border-t border-[var(--border)] pt-2 text-[11px] text-[var(--text-secondary)]">
                         <p>
-                          Submitted:{' '}
+                          Submitted:{" "}
                           <span className="font-medium text-[var(--text-primary)]">
-                            {new Date(record.submittedAt).toLocaleString(undefined, {
-                              month: 'short',
-                              day: 'numeric',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
+                            {formatDateTimeDDMMYYYY(record.submittedAt)}
                           </span>
                         </p>
                         {record.submittedFileUrl && (
@@ -358,12 +383,16 @@ export function AssignmentCard({
                       </div>
                     )}
 
-                    {record?.approvalStatus === 'pending_approval' && (
+                    {record?.approvalStatus === "pending_approval" && (
                       <div className="flex items-center gap-1.5 border-t border-[var(--border)] pt-2">
                         <button
                           type="button"
                           onClick={() =>
-                            reviewLateSubmission(assignment.id, student.id, 'approved')
+                            reviewLateSubmission(
+                              assignment.id,
+                              student.id,
+                              "approved",
+                            )
                           }
                           className="inline-flex flex-1 items-center justify-center gap-1 rounded-md bg-[var(--success)] px-2 py-1 text-[11px] font-medium text-[var(--text-light)] transition-opacity hover:opacity-90"
                         >
@@ -373,7 +402,11 @@ export function AssignmentCard({
                         <button
                           type="button"
                           onClick={() =>
-                            reviewLateSubmission(assignment.id, student.id, 'rejected')
+                            reviewLateSubmission(
+                              assignment.id,
+                              student.id,
+                              "rejected",
+                            )
                           }
                           className="inline-flex flex-1 items-center justify-center gap-1 rounded-md bg-[var(--danger)] px-2 py-1 text-[11px] font-medium text-[var(--text-light)] transition-opacity hover:opacity-90"
                         >

@@ -69,7 +69,11 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             <span>{isAdmin ? 'Manage Assignments' : 'My Assignments'}</span>
           </NavLink>
 
-          <NavLink to="/login" onClick={onClose} className={navLinkClass}>
+          <NavLink
+            to="/login"
+            onClick={onClose}
+            className={({ isActive }) => `${navLinkClass({ isActive })} lg:hidden`}
+          >
             <Users className="h-4 w-4" />
             <span>Switch account</span>
           </NavLink>
