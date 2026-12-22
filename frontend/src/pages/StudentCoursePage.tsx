@@ -150,14 +150,33 @@ export function StudentCoursePage() {
 
   const { data, loading, error, reload } = useAsyncData(fetchCourseData, [user?.id, courseId]);
 
+  const myGroup = useMemo(() => {
+    if (!user) return null;
+    return (data?.groups ?? []).find((group) => group.memberIds.includes(user.id)) ?? null;
+  }, [user, data?.groups]);
+
+  const getUserName = useCallback(
+    (userId: string) =>
+      (data?.roster ?? []).find((student) => student.id === userId)?.name ?? 'Group leader',
+    [data?.roster]
+  );
+
   const findAcknowledgement = useCallback(
     (assignment: Assignment): Acknowledgement | undefined => {
       if (!user) return undefined;
       const acks = data?.acknowledgementsByAssignment[assignment.id] ?? [];
+      if (assignment.submissionType === 'group') {
+        return myGroup ? acks.find((ack) => ack.groupId === myGroup.id) : undefined;
+      }
       return acks.find((ack) => ack.studentId === user.id);
     },
-    [user, data?.acknowledgementsByAssignment]
+    [user, myGroup, data?.acknowledgementsByAssignment]
   );
+
+  const scrollToGroupsSection = () => {
+    const el = document.getElementById('course-groups-section');
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const approvedCount = useMemo(() => {
     const assignments = data?.assignments ?? [];
@@ -331,22 +350,15 @@ export function StudentCoursePage() {
                         </div>
                       </div>
 
-                      <div className="shrink-0 sm:text-right">
-                        {!ack ? (
-                          <button
-                            type="button"
-                            disabled={isSubmittingId === assignment.id}
-                            onClick={() => setPendingSubmitAssignment(assignment)}
-                            className="inline-flex w-full items-center justify-center rounded-md bg-[var(--primary)] px-4 py-2 text-xs font-medium text-[var(--text-light)] transition-colors hover:bg-[var(--primary-hover)] disabled:opacity-60 sm:w-auto"
-                          >
-                            Yes, I have submitted
-                          </button>
-                        ) : (
+                      <div className="shrink-0 sm:max-w-xs sm:text-right">
+                        {ack ? (
                           <div className="space-y-1.5">
                             <div className={`rounded-md px-3 py-2 text-xs font-medium ${badge.classes}`}>
                               <p>{badge.label}</p>
                               <p className="mt-0.5 text-[11px] opacity-85">
-                                Acknowledged on {formatDateTimeDDMMYYYY(ack.acknowledgedAt)}
+                                {assignment.submissionType === 'group'
+                                  ? `Acknowledged by ${getUserName(ack.acknowledgedBy)} on ${formatDateTimeDDMMYYYY(ack.acknowledgedAt)}`
+                                  : `Acknowledged on ${formatDateTimeDDMMYYYY(ack.acknowledgedAt)}`}
                               </p>
                             </div>
                             {ack.submittedFileUrl && (
@@ -361,6 +373,45 @@ export function StudentCoursePage() {
                               </a>
                             )}
                           </div>
+                        ) : assignment.submissionType === 'group' ? (
+                          !myGroup ? (
+                            <div className="space-y-2 rounded-md border border-[var(--border)] bg-[var(--background)] p-3 text-left text-xs text-[var(--text-secondary)]">
+                              <p>
+                                You are not part of any group. Create or join one to submit this
+                                assignment.
+                              </p>
+                              <button
+                                type="button"
+                                onClick={scrollToGroupsSection}
+                                className="inline-flex items-center justify-center rounded-md bg-[var(--primary)] px-3 py-1.5 text-xs font-medium text-[var(--text-light)] transition-colors hover:bg-[var(--primary-hover)]"
+                              >
+                                Create or join a group
+                              </button>
+                            </div>
+                          ) : myGroup.leaderId === user?.id ? (
+                            <button
+                              type="button"
+                              disabled={isSubmittingId === assignment.id}
+                              onClick={() => setPendingSubmitAssignment(assignment)}
+                              className="inline-flex w-full items-center justify-center rounded-md bg-[var(--primary)] px-4 py-2 text-xs font-medium text-[var(--text-light)] transition-colors hover:bg-[var(--primary-hover)] disabled:opacity-60 sm:w-auto"
+                            >
+                              Yes, I have submitted
+                            </button>
+                          ) : (
+                            <p className="rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs text-[var(--text-secondary)]">
+                              Only the group leader ({getUserName(myGroup.leaderId)}) can
+                              acknowledge this assignment.
+                            </p>
+                          )
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={isSubmittingId === assignment.id}
+                            onClick={() => setPendingSubmitAssignment(assignment)}
+                            className="inline-flex w-full items-center justify-center rounded-md bg-[var(--primary)] px-4 py-2 text-xs font-medium text-[var(--text-light)] transition-colors hover:bg-[var(--primary-hover)] disabled:opacity-60 sm:w-auto"
+                          >
+                            Yes, I have submitted
+                          </button>
                         )}
                       </div>
                     </div>
