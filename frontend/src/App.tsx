@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
 import { AppProvider, useApp } from './context/AppContext';
+import { AuthProvider } from './context/AuthContext';
 import { AdminDashboard } from './pages/AdminDashboard';
 import { Login } from './pages/Login';
 import { StudentDashboard } from './pages/StudentDashboard';
@@ -75,9 +76,11 @@ function AppLayout() {
 export function App() {
   return (
     <BrowserRouter>
-      <AppProvider>
-        <AppLayout />
-      </AppProvider>
+      <AuthProvider>
+        <AppProvider>
+          <AppLayout />
+        </AppProvider>
+      </AuthProvider>
     </BrowserRouter>
   );
 }

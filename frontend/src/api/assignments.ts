@@ -1,6 +1,6 @@
 import { SEED_ASSIGNMENTS, SEED_COURSES, STORAGE_KEYS } from '../data/seedData';
 import type { Assignment, Course, SubmissionType } from '../types';
-import { delay, readCollection, validateToken, writeCollection } from './db';
+import { delay, readCollection, requireSession, writeCollection } from './db';
 
 export interface CreateAssignmentInput {
   courseId: string;
@@ -11,23 +11,17 @@ export interface CreateAssignmentInput {
   submissionType: SubmissionType;
 }
 
-export async function getAssignmentsByCourse(
-  courseId: string,
-  token?: string
-): Promise<Assignment[]> {
+export async function getAssignmentsByCourse(courseId: string): Promise<Assignment[]> {
   await delay(350);
-  validateToken(token);
+  requireSession();
 
   const assignments = readCollection<Assignment[]>(STORAGE_KEYS.assignments, SEED_ASSIGNMENTS);
   return assignments.filter((assignment) => assignment.courseId === courseId);
 }
 
-export async function createAssignment(
-  input: CreateAssignmentInput,
-  token?: string
-): Promise<Assignment> {
+export async function createAssignment(input: CreateAssignmentInput): Promise<Assignment> {
   await delay(400);
-  const actor = validateToken(token);
+  const actor = requireSession();
 
   if (actor.role !== 'admin') {
     throw new Error('Only professors can create assignments.');
@@ -78,11 +72,10 @@ export async function createAssignment(
 
 export async function updateAssignment(
   id: string,
-  updates: Partial<Omit<CreateAssignmentInput, 'courseId'>>,
-  token?: string
+  updates: Partial<Omit<CreateAssignmentInput, 'courseId'>>
 ): Promise<Assignment> {
   await delay(350);
-  const actor = validateToken(token);
+  const actor = requireSession();
 
   if (actor.role !== 'admin') {
     throw new Error('Only professors can edit assignments.');

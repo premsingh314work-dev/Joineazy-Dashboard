@@ -1,10 +1,10 @@
 import { SEED_COURSES, STORAGE_KEYS } from '../data/seedData';
 import type { Course } from '../types';
-import { delay, readCollection, validateToken } from './db';
+import { delay, readCollection, requireSession } from './db';
 
-export async function getCoursesForUser(userId: string, token?: string): Promise<Course[]> {
+export async function getCoursesForUser(userId: string): Promise<Course[]> {
   await delay(350);
-  validateToken(token);
+  requireSession();
 
   const courses = readCollection<Course[]>(STORAGE_KEYS.courses, SEED_COURSES);
   return courses.filter(

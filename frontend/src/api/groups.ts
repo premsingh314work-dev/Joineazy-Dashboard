@@ -1,10 +1,10 @@
 import { SEED_COURSES, SEED_GROUPS, STORAGE_KEYS } from '../data/seedData';
 import type { Course, Group } from '../types';
-import { delay, readCollection, validateToken, writeCollection } from './db';
+import { delay, readCollection, requireSession, writeCollection } from './db';
 
-export async function getGroupsByCourse(courseId: string, token?: string): Promise<Group[]> {
+export async function getGroupsByCourse(courseId: string): Promise<Group[]> {
   await delay(350);
-  validateToken(token);
+  requireSession();
 
   const groups = readCollection<Group[]>(STORAGE_KEYS.groups, SEED_GROUPS);
   return groups.filter((group) => group.courseId === courseId);
@@ -13,11 +13,10 @@ export async function getGroupsByCourse(courseId: string, token?: string): Promi
 export async function createGroup(
   courseId: string,
   name: string,
-  leaderId: string,
-  token?: string
+  leaderId: string
 ): Promise<Group> {
   await delay(400);
-  validateToken(token);
+  requireSession();
 
   const trimmedName = name.trim();
   if (!trimmedName) {
@@ -60,13 +59,9 @@ export async function createGroup(
   return newGroup;
 }
 
-export async function joinGroup(
-  groupId: string,
-  studentId: string,
-  token?: string
-): Promise<Group> {
+export async function joinGroup(groupId: string, studentId: string): Promise<Group> {
   await delay(350);
-  validateToken(token);
+  requireSession();
 
   const groups = readCollection<Group[]>(STORAGE_KEYS.groups, SEED_GROUPS);
   const target = groups.find((g) => g.id === groupId);

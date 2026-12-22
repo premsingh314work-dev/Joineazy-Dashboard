@@ -1,6 +1,6 @@
 import { SEED_USERS, STORAGE_KEYS } from '../data/seedData';
 import type { Role, User } from '../types';
-import { createToken, delay, readCollection, validateToken, writeCollection } from './db';
+import { createToken, delay, readCollection, requireSession, writeCollection } from './db';
 
 export interface AuthResponse {
   user: User;
@@ -78,7 +78,7 @@ export async function login(email: string, password: string): Promise<AuthRespon
   return { user, token };
 }
 
-export async function getSession(token: string): Promise<User> {
+export async function getSession(): Promise<User> {
   await delay(300);
-  return validateToken(token);
+  return requireSession();
 }

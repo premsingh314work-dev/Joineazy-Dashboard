@@ -10,6 +10,7 @@ import {
 import type { User } from '../types';
 
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+const SESSION_EXPIRED_MSG = 'Your session has expired. Please sign in again.';
 
 interface TokenPayload {
   userId: string;
@@ -53,33 +54,47 @@ export function getStoredToken(): string | null {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEYS.session);
     if (!raw) return null;
-    return JSON.parse(raw) as string;
+    try {
+      return JSON.parse(raw) as string;
+    } catch {
+      return raw;
+    }
   } catch {
     return null;
   }
 }
 
-export function validateToken(token?: string | null): User {
-  const resolved = token ?? getStoredToken();
-  if (!resolved) {
-    throw new Error('Authentication required. Please sign in.');
+export function clearStoredToken(): void {
+  try {
+    window.localStorage.removeItem(STORAGE_KEYS.session);
+  } catch {
+    // Ignore storage removal errors
+  }
+}
+
+export function requireSession(): User {
+  const token = getStoredToken();
+  if (!token) {
+    throw new Error(SESSION_EXPIRED_MSG);
   }
 
   let parsed: TokenPayload;
   try {
-    parsed = JSON.parse(window.atob(resolved)) as TokenPayload;
+    parsed = JSON.parse(window.atob(token)) as TokenPayload;
   } catch {
-    throw new Error('Invalid session token. Please sign in again.');
+    throw new Error(SESSION_EXPIRED_MSG);
   }
 
-  if (!parsed.userId || !parsed.exp || Date.now() > parsed.exp) {
-    throw new Error('Session expired. Please sign in again.');
+  if (!parsed.userId || typeof parsed.exp !== 'number' || Date.now() > parsed.exp) {
+    clearStoredToken();
+    throw new Error(SESSION_EXPIRED_MSG);
   }
 
   const users = readCollection<User[]>(STORAGE_KEYS.users, SEED_USERS);
   const user = users.find((u) => u.id === parsed.userId);
   if (!user) {
-    throw new Error('Session user not found. Please sign in again.');
+    clearStoredToken();
+    throw new Error(SESSION_EXPIRED_MSG);
   }
 
   return user;
@@ -87,6 +102,7 @@ export function validateToken(token?: string | null): User {
 
 export async function resetDemoData(): Promise<void> {
   await delay(350);
+  requireSession();
   writeCollection(STORAGE_KEYS.users, SEED_USERS);
   writeCollection(STORAGE_KEYS.courses, SEED_COURSES);
   writeCollection(STORAGE_KEYS.assignments, SEED_ASSIGNMENTS);

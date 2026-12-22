@@ -5,14 +5,13 @@ import {
   STORAGE_KEYS,
 } from '../data/seedData';
 import type { Acknowledgement, Assignment, Group } from '../types';
-import { delay, readCollection, validateToken, writeCollection } from './db';
+import { delay, readCollection, requireSession, writeCollection } from './db';
 
 export async function getAcknowledgementsForAssignment(
-  assignmentId: string,
-  token?: string
+  assignmentId: string
 ): Promise<Acknowledgement[]> {
   await delay(350);
-  validateToken(token);
+  requireSession();
 
   const acknowledgements = readCollection<Acknowledgement[]>(
     STORAGE_KEYS.acknowledgements,
@@ -24,11 +23,10 @@ export async function getAcknowledgementsForAssignment(
 export async function acknowledge(
   assignmentId: string,
   studentId: string,
-  submittedFileUrl?: string,
-  token?: string
+  submittedFileUrl?: string
 ): Promise<Acknowledgement> {
   await delay(400);
-  validateToken(token);
+  requireSession();
 
   const assignments = readCollection<Assignment[]>(STORAGE_KEYS.assignments, SEED_ASSIGNMENTS);
   const assignment = assignments.find((a) => a.id === assignmentId);
@@ -104,11 +102,10 @@ export async function acknowledge(
 
 export async function reviewAcknowledgement(
   id: string,
-  decision: 'approved' | 'rejected',
-  token?: string
+  decision: 'approved' | 'rejected'
 ): Promise<Acknowledgement> {
   await delay(350);
-  const actor = validateToken(token);
+  const actor = requireSession();
 
   if (actor.role !== 'admin') {
     throw new Error('Only professors can review late submissions.');

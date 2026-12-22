@@ -7,13 +7,13 @@ import {
   useCallback,
   type ReactNode,
 } from 'react';
+import { SEED_USERS, STORAGE_KEYS } from '../data/seedData';
 import {
   SEED_ASSIGNMENTS,
   SEED_SUBMISSIONS,
-  SEED_USERS,
-  STORAGE_KEYS,
 } from '../data/seedData';
 import { useLocalStorage } from '../hooks/useLocalStorage';
+import { useAuth } from './AuthContext';
 import type {
   Assignment,
   AssignmentPayload,
@@ -48,7 +48,6 @@ interface AppContextValue {
   isLoading: boolean;
   error: string | null;
   clearError: () => void;
-  loginAs: (userId: string) => boolean;
   logout: () => void;
   toggleDarkMode: () => void;
   createAssignment: (payload: AssignmentPayload) => Assignment | null;
@@ -70,10 +69,7 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [currentUserId, setCurrentUserId, userStorageError] = useLocalStorage<string | null>(
-    STORAGE_KEYS.currentUserId,
-    null
-  );
+  const { user: authUser, logout: authLogout } = useAuth();
   const [assignments, setAssignments, assignmentsStorageError] = useLocalStorage<Assignment[]>(
     STORAGE_KEYS.assignments,
     SEED_ASSIGNMENTS
@@ -104,34 +100,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const students = useMemo(() => users.filter((u) => u.role === 'student'), [users]);
   const admins = useMemo(() => users.filter((u) => u.role === 'admin'), [users]);
 
-  const currentUser = useMemo(
-    () => users.find((u) => u.id === currentUserId) || null,
-    [users, currentUserId]
-  );
+  const currentUser = authUser;
 
   const error =
-    actionError || userStorageError || assignmentsStorageError || submissionsStorageError || null;
+    actionError || assignmentsStorageError || submissionsStorageError || null;
 
   const clearError = useCallback(() => setActionError(null), []);
 
-  const loginAs = useCallback(
-    (userId: string) => {
-      const target = users.find((u) => u.id === userId);
-      if (!target) {
-        setActionError('Selected user account could not be found.');
-        return false;
-      }
-      setActionError(null);
-      setCurrentUserId(userId);
-      return true;
-    },
-    [users, setCurrentUserId]
-  );
-
   const logout = useCallback(() => {
     setActionError(null);
-    setCurrentUserId(null);
-  }, [setCurrentUserId]);
+    authLogout();
+  }, [authLogout]);
 
   const toggleDarkMode = useCallback(() => {
     setDarkMode((prev) => !prev);
@@ -327,7 +306,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     isLoading,
     error,
     clearError,
-    loginAs,
     logout,
     toggleDarkMode,
     createAssignment,

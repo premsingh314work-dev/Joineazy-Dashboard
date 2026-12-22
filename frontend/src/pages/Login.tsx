@@ -1,17 +1,17 @@
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
 import type { User } from '../types';
 
 export function Login() {
-  const { admins, students, currentUser, loginAs } = useApp();
+  const { admins, students, currentUser } = useApp();
+  const { login } = useAuth();
   const navigate = useNavigate();
 
-  const handleSelectUser = (user: User) => {
-    const ok = loginAs(user.id);
-    if (ok) {
-      navigate(user.role === 'admin' ? '/admin' : '/student');
-    }
+  const handleSelectUser = async (user: User) => {
+    await login(user.email, user.password);
+    navigate(user.role === 'admin' ? '/admin' : '/student');
   };
 
   const renderUserRow = (user: User) => {

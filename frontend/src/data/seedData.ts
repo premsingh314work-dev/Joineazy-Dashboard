@@ -9,7 +9,7 @@ import type {
 
 export const STORAGE_KEYS = {
   users: 'joineazy_users_v2',
-  session: 'joineazy_session_v2',
+  session: 'joineazy_token_v2',
   courses: 'joineazy_courses_v2',
   assignments: 'joineazy_assignments_v2',
   groups: 'joineazy_groups_v2',
