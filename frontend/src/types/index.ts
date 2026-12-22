@@ -47,14 +47,10 @@ export interface AssignmentPayload {
   assignedTo: AssignedTo;
 }
 
-export type GroupScope = 'course' | 'assignment';
-
 export interface Group {
   id: string;
   courseId: string;
   name: string;
-  scope: GroupScope;
-  assignmentId?: string;
   leaderId: string;
   memberIds: string[];
 }

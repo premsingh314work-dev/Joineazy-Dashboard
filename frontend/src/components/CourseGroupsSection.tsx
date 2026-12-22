@@ -28,8 +28,7 @@ export function CourseGroupsSection({
 }: CourseGroupsSectionProps) {
   const [joiningGroupId, setJoiningGroupId] = useState<string | null>(null);
 
-  const reusableGroups = groups.filter((group) => (group.scope ?? 'course') === 'course');
-  const myGroup = reusableGroups.find((group) => group.memberIds.includes(currentUserId)) ?? null;
+  const myGroup = groups.find((group) => group.memberIds.includes(currentUserId)) ?? null;
 
   const getUserName = (userId: string) =>
     roster.find((student) => student.id === userId)?.name ?? 'Unknown student';
@@ -37,7 +36,7 @@ export function CourseGroupsSection({
   const handleJoin = async (groupId: string) => {
     setJoiningGroupId(groupId);
     try {
-      await joinGroup(groupId);
+      await joinGroup(groupId, currentUserId);
       toast.success('Joined group.');
       onGroupUpdated();
     } catch (err) {
@@ -108,13 +107,13 @@ export function CourseGroupsSection({
         </div>
       ) : (
         <div className="mt-4">
-          {reusableGroups.length === 0 ? (
+          {groups.length === 0 ? (
             <p className="text-xs text-[var(--text-secondary)]">
               No groups exist in this course yet. Create one to get started.
             </p>
           ) : (
             <div className="divide-y divide-[var(--border)] rounded-md border border-[var(--border)]">
-              {reusableGroups.map((group) => (
+              {groups.map((group) => (
                 <div
                   key={group.id}
                   className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
@@ -146,7 +145,7 @@ export function CourseGroupsSection({
         isOpen={isCreateModalOpen}
         onClose={onCloseCreateModal}
         courseId={courseId}
-        scope="course"
+        leaderId={currentUserId}
         onCreated={onGroupUpdated}
       />
     </section>
