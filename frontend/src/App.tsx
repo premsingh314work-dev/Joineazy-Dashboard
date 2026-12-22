@@ -8,10 +8,12 @@ import { AppProvider, useApp } from './context/AppContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Login } from './pages/Login';
 import { ProfessorCoursePage } from './pages/ProfessorCoursePage';
+import { ProfessorCoursesPage } from './pages/ProfessorCoursesPage';
 import { ProfessorDashboard } from './pages/ProfessorDashboard';
 import { Register } from './pages/Register';
 import { StudentCoursePage } from './pages/StudentCoursePage';
 import { StudentCoursesDashboard } from './pages/StudentCoursesDashboard';
+import { StudentCoursesPage } from './pages/StudentCoursesPage';
 import type { Role } from './types';
 
 function dashboardPathFor(role: Role): string {
@@ -100,6 +102,14 @@ function AppLayout() {
                 }
               />
               <Route
+                path="/student/courses"
+                element={
+                  <ProtectedRoute role="student">
+                    <StudentCoursesPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="/student/courses/:courseId"
                 element={
                   <ProtectedRoute role="student">
@@ -112,6 +122,14 @@ function AppLayout() {
                 element={
                   <ProtectedRoute role="admin">
                     <ProfessorDashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/professor/courses"
+                element={
+                  <ProtectedRoute role="admin">
+                    <ProfessorCoursesPage />
                   </ProtectedRoute>
                 }
               />

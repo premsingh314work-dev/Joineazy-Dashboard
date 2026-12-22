@@ -6,7 +6,15 @@ export {
   type AuthResponse,
   type DemoAccountsResult,
 } from './auth';
-export { getCoursesForUser, getCourseRoster, getUsers } from './courses';
+export {
+  getCoursesForUser,
+  getCourseRoster,
+  getUsers,
+  createCourse,
+  updateCourse,
+  getAvailableCourses,
+  enrollInCourse,
+} from './courses';
 export {
   getAssignmentsByCourse,
   createAssignment,

@@ -1,5 +1,5 @@
-import { SEED_COURSES, SEED_USERS, STORAGE_KEYS } from '../data/seedData';
-import type { Course, Role, User } from '../types';
+import { SEED_USERS, STORAGE_KEYS } from '../data/seedData';
+import type { Role, User } from '../types';
 import { createToken, delay, readCollection, requireSession, writeCollection } from './db';
 
 export interface AuthResponse {
@@ -50,27 +50,6 @@ export async function register(
   };
 
   writeCollection(STORAGE_KEYS.users, [...users, newUser]);
-
-  // Demo convenience: auto-enroll new students in seeded courses and give new professors a starter course.
-  const courses = readCollection<Course[]>(STORAGE_KEYS.courses, SEED_COURSES);
-  if (role === 'student') {
-    const seededCourseIds = new Set(SEED_COURSES.map((c) => c.id));
-    const updatedCourses = courses.map((course) =>
-      seededCourseIds.has(course.id) && !course.studentIds.includes(newUser.id)
-        ? { ...course, studentIds: [...course.studentIds, newUser.id] }
-        : course
-    );
-    writeCollection(STORAGE_KEYS.courses, updatedCourses);
-  } else {
-    const starterCourse: Course = {
-      id: `course-${Date.now()}`,
-      name: 'My First Course',
-      code: 'NEW101',
-      professorId: newUser.id,
-      studentIds: [],
-    };
-    writeCollection(STORAGE_KEYS.courses, [...courses, starterCourse]);
-  }
 
   const token = createToken(newUser.id);
   writeCollection(STORAGE_KEYS.session, token);

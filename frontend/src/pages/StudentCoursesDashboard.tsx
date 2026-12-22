@@ -116,9 +116,15 @@ export function StudentCoursesDashboard() {
       <ErrorBanner error={error} onDismiss={reload} />
 
       {!error && (!summaries || summaries.length === 0) ? (
-        <p className="py-10 text-center text-sm text-[var(--text-secondary)]">
-          You are not enrolled in any courses yet.
-        </p>
+        <div className="py-10 text-center text-sm text-[var(--text-secondary)]">
+          <p>You are not enrolled in any courses yet.</p>
+          <Link
+            to="/student/courses"
+            className="mt-2 inline-block text-sm font-medium text-[var(--primary)] underline hover:text-[var(--primary-hover)]"
+          >
+            Browse available courses
+          </Link>
+        </div>
       ) : summaries && summaries.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2">
           {summaries.map(

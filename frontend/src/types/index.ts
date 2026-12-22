@@ -15,6 +15,7 @@ export interface Course {
   id: string;
   name: string;
   code: string;
+  description?: string;
   professorId: string;
   studentIds: string[];
 }
