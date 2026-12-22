@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, RotateCcw, X } from 'lucide-react';
+import { toast } from 'sonner';
 import { useApp } from '../context/AppContext';
 
 interface SidebarProps {
@@ -10,6 +12,7 @@ interface SidebarProps {
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const { currentUser, resetDemoData } = useApp();
   const navigate = useNavigate();
+  const [isResetting, setIsResetting] = useState(false);
 
   if (!currentUser) return null;
 
@@ -22,6 +25,20 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         ? 'bg-[var(--primary-hover)] text-[var(--text-light)]'
         : 'text-[var(--text-light)]/80 hover:bg-white/10 hover:text-[var(--text-light)]'
     }`;
+
+  const handleReset = async () => {
+    setIsResetting(true);
+    try {
+      await resetDemoData();
+      toast.success('Demo data restored');
+      onClose();
+      navigate(dashboardPath);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not restore demo data.');
+    } finally {
+      setIsResetting(false);
+    }
+  };
 
   return (
     <>
@@ -74,15 +91,12 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           <p className="mb-3 text-xs text-[var(--text-light)]/70">Saved locally in browser</p>
           <button
             type="button"
-            onClick={() => {
-              resetDemoData();
-              onClose();
-              navigate(dashboardPath);
-            }}
-            className="flex w-full items-center justify-center gap-2 rounded-md border border-white/20 bg-white/10 px-3 py-2 text-xs font-medium text-[var(--text-light)] transition-colors hover:bg-white/20"
+            disabled={isResetting}
+            onClick={handleReset}
+            className="flex w-full items-center justify-center gap-2 rounded-md border border-white/20 bg-white/10 px-3 py-2 text-xs font-medium text-[var(--text-light)] transition-colors hover:bg-white/20 disabled:opacity-60"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            Reset Demo Data
+            {isResetting ? 'Restoring...' : 'Reset Demo Data'}
           </button>
         </div>
       </aside>

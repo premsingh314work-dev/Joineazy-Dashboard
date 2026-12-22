@@ -7,10 +7,12 @@ import {
   useCallback,
   type ReactNode,
 } from 'react';
-import { SEED_USERS, STORAGE_KEYS } from '../data/seedData';
+import { resetDemoData as apiResetDemoData } from '../api';
 import {
   SEED_ASSIGNMENTS,
   SEED_SUBMISSIONS,
+  SEED_USERS,
+  STORAGE_KEYS,
 } from '../data/seedData';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import { useAuth } from './AuthContext';
@@ -59,7 +61,8 @@ interface AppContextValue {
     studentId: string,
     decision: 'approved' | 'rejected'
   ) => boolean;
-  resetDemoData: () => void;
+  dataVersion: number;
+  resetDemoData: () => Promise<void>;
   getAssignedStudents: (assignment: Assignment | null | undefined) => User[];
   getSubmissionRecord: (assignmentId: string, studentId: string) => SubmissionRecord | null;
   isSubmittedBy: (assignmentId: string, studentId: string) => boolean;
@@ -81,6 +84,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [darkMode, setDarkMode] = useLocalStorage<boolean>(STORAGE_KEYS.darkMode, false);
   const [isLoading, setIsLoading] = useState(true);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [dataVersion, setDataVersion] = useState(0);
 
   useEffect(() => {
     const timer = setTimeout(() => setIsLoading(false), 250);
@@ -256,10 +260,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [currentUser, setSubmissions]
   );
 
-  const resetDemoData = useCallback(() => {
+  const resetDemoData = useCallback(async () => {
+    await apiResetDemoData();
     setAssignments(SEED_ASSIGNMENTS);
     setSubmissions(SEED_SUBMISSIONS);
     setActionError(null);
+    setDataVersion((prev) => prev + 1);
   }, [setAssignments, setSubmissions]);
 
   const getAssignedStudents = useCallback(
@@ -313,6 +319,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     deleteAssignment,
     markSubmitted,
     reviewLateSubmission,
+    dataVersion,
     resetDemoData,
     getAssignedStudents,
     getSubmissionRecord,

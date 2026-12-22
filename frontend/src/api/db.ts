@@ -102,8 +102,11 @@ export function requireSession(): User {
 
 export async function resetDemoData(): Promise<void> {
   await delay(350);
-  requireSession();
-  writeCollection(STORAGE_KEYS.users, SEED_USERS);
+  const currentUser = requireSession();
+  const isSeededUser = SEED_USERS.some((u) => u.id === currentUser.id);
+  const nextUsers = isSeededUser ? SEED_USERS : [...SEED_USERS, currentUser];
+
+  writeCollection(STORAGE_KEYS.users, nextUsers);
   writeCollection(STORAGE_KEYS.courses, SEED_COURSES);
   writeCollection(STORAGE_KEYS.assignments, SEED_ASSIGNMENTS);
   writeCollection(STORAGE_KEYS.groups, SEED_GROUPS);

@@ -4,6 +4,7 @@ import { getAssignmentsByCourse, getCoursesForUser } from '../api';
 import { formatDateTimeDDMMYYYY } from '../components/AssignmentCard';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
+import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { useAsyncData } from '../hooks/useAsyncData';
 import type { Course } from '../types';
@@ -16,6 +17,7 @@ interface ProfessorCourseSummary {
 
 export function ProfessorDashboard() {
   const { user } = useAuth();
+  const { dataVersion } = useApp();
 
   const fetchCourses = useCallback(async (): Promise<ProfessorCourseSummary[]> => {
     if (!user) return [];
@@ -40,7 +42,10 @@ export function ProfessorDashboard() {
     return summaries;
   }, [user]);
 
-  const { data: summaries, loading, error, reload } = useAsyncData(fetchCourses, [user?.id]);
+  const { data: summaries, loading, error, reload } = useAsyncData(fetchCourses, [
+    user?.id,
+    dataVersion,
+  ]);
 
   if (loading) {
     return <LoadingSkeleton rows={3} />;

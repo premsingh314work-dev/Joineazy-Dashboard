@@ -14,6 +14,7 @@ import { CourseAssignmentModal } from '../components/CourseAssignmentModal';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { ListToolbar, type FilterOption } from '../components/ListToolbar';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
+import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { useAsyncData } from '../hooks/useAsyncData';
 import type { Acknowledgement, Assignment, Course, Group, User } from '../types';
@@ -38,6 +39,7 @@ interface CoursePageData {
 export function ProfessorCoursePage() {
   const { courseId } = useParams<{ courseId: string }>();
   const { user } = useAuth();
+  const { dataVersion } = useApp();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filter, setFilter] = useState<CourseAssignmentFilter>('all');
@@ -89,7 +91,11 @@ export function ProfessorCoursePage() {
     };
   }, [user, courseId]);
 
-  const { data, loading, error, reload } = useAsyncData(fetchCourseData, [user?.id, courseId]);
+  const { data, loading, error, reload } = useAsyncData(fetchCourseData, [
+    user?.id,
+    courseId,
+    dataVersion,
+  ]);
 
   const filteredAssignments = useMemo(() => {
     const list = data?.assignments ?? [];
