@@ -31,12 +31,14 @@ export function AssignmentStatusDial({
   const focusedKey = hoveredKey ?? (activeKey !== 'all' ? activeKey : null);
   const hoveredSegment = hoveredKey ? segments.find((s) => s.key === hoveredKey) : null;
 
-  let cumulativePercent = 0;
-  const arcs = segments.map((seg) => {
+  const arcs = segments.map((seg, index) => {
     const percent = total > 0 ? seg.count / total : 0;
+    const priorPercent =
+      total > 0
+        ? segments.slice(0, index).reduce((sum, item) => sum + item.count / total, 0)
+        : 0;
     const dashLength = percent * circumference;
-    const dashOffset = -cumulativePercent * circumference;
-    cumulativePercent += percent;
+    const dashOffset = -priorPercent * circumference;
     return {
       ...seg,
       percent,

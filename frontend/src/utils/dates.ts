@@ -28,8 +28,3 @@ export function formatDateTimeDDMMYYYY(isoString: string): string {
   const minutes = String(date.getMinutes()).padStart(2, '0');
   return `${formatDateDDMMYYYY(isoString)}, ${hours}:${minutes}`;
 }
-
-export function formatDueDate(deadline: string): string {
-  if (!deadline) return 'No deadline';
-  return formatDateTimeDDMMYYYY(deadline);
-}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type DependencyList } from 'react';
+import { useCallback, useEffect, useRef, useState, type DependencyList } from 'react';
 
 interface AsyncDataResult<T> {
   data: T | null;
@@ -16,8 +16,23 @@ export function useAsyncData<T>(
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
+  const fnRef = useRef(fn);
+  useEffect(() => {
+    fnRef.current = fn;
+  });
+
+  const depsKey = JSON.stringify(deps);
+
   const reload = useCallback(() => {
     setReloadToken((prev) => prev + 1);
+  }, []);
+
+  useEffect(() => {
+    const handleStorage = () => {
+      setReloadToken((prev) => prev + 1);
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
   useEffect(() => {
@@ -25,7 +40,8 @@ export function useAsyncData<T>(
     setLoading(true);
     setError(null);
 
-    fn()
+    fnRef
+      .current()
       .then((result) => {
         if (cancelled) return;
         setData(result);
@@ -43,8 +59,7 @@ export function useAsyncData<T>(
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, reloadToken]);
+  }, [depsKey, reloadToken]);
 
   return { data, loading, error, reload };
 }

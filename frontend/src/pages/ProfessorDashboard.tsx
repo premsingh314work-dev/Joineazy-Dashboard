@@ -204,12 +204,16 @@ export function ProfessorDashboard() {
   ]);
 
   const summaries = data?.summaries ?? [];
-  const submissionCounts = data?.submissionCounts ?? {
-    submitted: 0,
-    awaitingApproval: 0,
-    rejected: 0,
-    notSubmitted: 0,
-  };
+  const submissionCounts = useMemo(
+    () =>
+      data?.submissionCounts ?? {
+        submitted: 0,
+        awaitingApproval: 0,
+        rejected: 0,
+        notSubmitted: 0,
+      },
+    [data?.submissionCounts]
+  );
   const totalSubmissionsExpected =
     submissionCounts.submitted +
     submissionCounts.awaitingApproval +

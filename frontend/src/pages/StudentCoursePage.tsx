@@ -183,7 +183,7 @@ export function StudentCoursePage() {
       }
       return acks.find((ack) => ack.studentId === user.id);
     },
-    [user, myGroup, data?.acknowledgementsByAssignment]
+    [user, myGroup, data]
   );
 
   const scrollToGroupsSection = () => {

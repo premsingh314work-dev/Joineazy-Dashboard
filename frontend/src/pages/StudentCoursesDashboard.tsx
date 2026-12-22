@@ -154,7 +154,7 @@ export function StudentCoursesDashboard() {
   ]);
 
   const summaries = data?.summaries ?? [];
-  const items = data?.items ?? [];
+  const items = useMemo(() => data?.items ?? [], [data?.items]);
 
   const counts = useMemo(() => {
     let submitted = 0;
