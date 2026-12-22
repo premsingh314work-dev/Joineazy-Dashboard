@@ -25,3 +25,9 @@ export async function getCourseRoster(courseId: string): Promise<User[]> {
   const users = readCollection<User[]>(STORAGE_KEYS.users, SEED_USERS);
   return users.filter((user) => course.studentIds.includes(user.id));
 }
+
+export async function getUsers(): Promise<User[]> {
+  await delay(200);
+  requireSession();
+  return readCollection<User[]>(STORAGE_KEYS.users, SEED_USERS);
+}

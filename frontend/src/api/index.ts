@@ -1,5 +1,5 @@
 export { register, login, getSession, type AuthResponse } from './auth';
-export { getCoursesForUser, getCourseRoster } from './courses';
+export { getCoursesForUser, getCourseRoster, getUsers } from './courses';
 export {
   getAssignmentsByCourse,
   createAssignment,

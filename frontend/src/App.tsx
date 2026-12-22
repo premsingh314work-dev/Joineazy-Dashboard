@@ -10,6 +10,7 @@ import { Login } from './pages/Login';
 import { ProfessorCoursePage } from './pages/ProfessorCoursePage';
 import { ProfessorDashboard } from './pages/ProfessorDashboard';
 import { Register } from './pages/Register';
+import { StudentCoursesDashboard } from './pages/StudentCoursesDashboard';
 import type { Role } from './types';
 
 function dashboardPathFor(role: Role): string {
@@ -50,18 +51,6 @@ function DefaultRedirect() {
     return <Navigate to="/login" replace />;
   }
   return <Navigate to={dashboardPathFor(user.role)} replace />;
-}
-
-function DashboardPlaceholder({ title }: { title: string }) {
-  const { user } = useAuth();
-  return (
-    <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6">
-      <h1 className="text-2xl font-semibold text-[var(--text-primary)]">{title}</h1>
-      <p className="mt-2 text-sm text-[var(--text-secondary)]">
-        Welcome back, {user?.name}.
-      </p>
-    </div>
-  );
 }
 
 function AppLayout() {
@@ -105,7 +94,7 @@ function AppLayout() {
                 path="/student"
                 element={
                   <ProtectedRoute role="student">
-                    <DashboardPlaceholder title="Student dashboard" />
+                    <StudentCoursesDashboard />
                   </ProtectedRoute>
                 }
               />

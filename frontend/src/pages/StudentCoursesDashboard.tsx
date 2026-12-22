@@ -1,0 +1,150 @@
+import { useCallback } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  getAcknowledgementsForAssignment,
+  getAssignmentsByCourse,
+  getCoursesForUser,
+  getGroupsByCourse,
+  getUsers,
+} from '../api';
+import { formatDateTimeDDMMYYYY } from '../components/AssignmentCard';
+import { ErrorBanner } from '../components/ErrorBanner';
+import { LoadingSkeleton } from '../components/LoadingSkeleton';
+import { useAuth } from '../context/AuthContext';
+import { useAsyncData } from '../hooks/useAsyncData';
+import type { Course } from '../types';
+
+interface StudentCourseSummary {
+  course: Course;
+  professorName: string;
+  assignmentCount: number;
+  completedCount: number;
+  nextDeadline: string | null;
+}
+
+export function StudentCoursesDashboard() {
+  const { user } = useAuth();
+
+  const fetchCourses = useCallback(async (): Promise<StudentCourseSummary[]> => {
+    if (!user) return [];
+    const [courses, users] = await Promise.all([getCoursesForUser(user.id), getUsers()]);
+    const now = Date.now();
+
+    const summaries = await Promise.all(
+      courses.map(async (course) => {
+        const [assignments, groups] = await Promise.all([
+          getAssignmentsByCourse(course.id),
+          getGroupsByCourse(course.id),
+        ]);
+
+        const studentGroup = groups.find((g) => g.memberIds.includes(user.id)) ?? null;
+        const ackLists = await Promise.all(
+          assignments.map((a) => getAcknowledgementsForAssignment(a.id))
+        );
+
+        let completedCount = 0;
+        assignments.forEach((assignment, index) => {
+          const acks = ackLists[index] ?? [];
+          const ack =
+            assignment.submissionType === 'group'
+              ? studentGroup
+                ? acks.find((item) => item.groupId === studentGroup.id)
+                : undefined
+              : acks.find((item) => item.studentId === user.id);
+
+          if (ack?.approvalStatus === 'approved') {
+            completedCount += 1;
+          }
+        });
+
+        const upcoming = assignments
+          .filter((a) => new Date(a.deadline).getTime() > now)
+          .sort((a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime());
+
+        const professor = users.find((u) => u.id === course.professorId);
+
+        return {
+          course,
+          professorName: professor?.name ?? 'Professor',
+          assignmentCount: assignments.length,
+          completedCount,
+          nextDeadline: upcoming[0]?.deadline ?? null,
+        };
+      })
+    );
+
+    return summaries;
+  }, [user]);
+
+  const { data: summaries, loading, error, reload } = useAsyncData(fetchCourses, [user?.id]);
+
+  if (loading) {
+    return <LoadingSkeleton rows={3} />;
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold text-[var(--text-primary)] sm:text-3xl">
+            My Courses
+          </h1>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+            Open a course to view assignments, manage your group, and confirm submissions.
+          </p>
+        </div>
+        {summaries && summaries.length > 0 && (
+          <span className="text-sm text-[var(--text-secondary)]">
+            {summaries.length} course{summaries.length === 1 ? '' : 's'}
+          </span>
+        )}
+      </div>
+
+      <ErrorBanner error={error} onDismiss={reload} />
+
+      {!summaries || summaries.length === 0 ? (
+        <p className="py-10 text-center text-sm text-[var(--text-secondary)]">
+          You are not enrolled in any courses yet.
+        </p>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {summaries.map(
+            ({ course, professorName, assignmentCount, completedCount, nextDeadline }) => (
+              <Link
+                key={course.id}
+                to={`/student/courses/${course.id}`}
+                className="block rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 transition-colors hover:border-[var(--secondary)] hover:bg-[var(--background)]/40"
+              >
+                <span className="inline-block rounded bg-[var(--soft-blue)] px-2 py-0.5 text-xs font-medium text-[var(--primary)]">
+                  {course.code}
+                </span>
+                <h2 className="mt-2 truncate text-base font-semibold text-[var(--text-primary)]">
+                  {course.name}
+                </h2>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">{professorName}</p>
+
+                <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--border)] pt-3 text-xs text-[var(--text-secondary)]">
+                  <span>
+                    {assignmentCount} assignment{assignmentCount === 1 ? '' : 's'}
+                  </span>
+                  <span aria-hidden="true" className="text-[var(--border)]">
+                    ·
+                  </span>
+                  <span>
+                    {completedCount} of {assignmentCount} completed
+                  </span>
+                </div>
+
+                <p className="mt-2 text-xs text-[var(--text-secondary)]">
+                  {nextDeadline
+                    ? `Next deadline: ${formatDateTimeDDMMYYYY(nextDeadline)}`
+                    : 'No upcoming deadlines'}
+                </p>
+              </Link>
+            )
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
