@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Toaster } from 'sonner';
 import { LoadingSkeleton } from './components/LoadingSkeleton';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
@@ -129,6 +130,7 @@ export function App() {
       <AuthProvider>
         <AppProvider>
           <AppLayout />
+          <Toaster position="top-right" richColors />
         </AppProvider>
       </AuthProvider>
     </BrowserRouter>
