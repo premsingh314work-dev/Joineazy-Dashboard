@@ -1,5 +1,5 @@
-import { SEED_COURSES, SEED_GROUPS, STORAGE_KEYS } from '../data/seedData';
-import type { Course, Group } from '../types';
+import { SEED_ACKNOWLEDGEMENTS, SEED_COURSES, SEED_GROUPS, STORAGE_KEYS } from '../data/seedData';
+import type { Acknowledgement, Course, Group } from '../types';
 import { delay, readCollection, requireSession, writeCollection } from './db';
 
 export async function getGroupsByCourse(courseId: string): Promise<Group[]> {
@@ -92,4 +92,77 @@ export async function joinGroup(groupId: string, studentId: string): Promise<Gro
     groups.map((g) => (g.id === groupId ? updated : g))
   );
   return updated;
+}
+
+export async function leaveGroup(groupId: string): Promise<void> {
+  await delay(350);
+  const actor = requireSession();
+
+  if (actor.role !== 'student') {
+    throw new Error('Only students can leave a group.');
+  }
+
+  const groups = readCollection<Group[]>(STORAGE_KEYS.groups, SEED_GROUPS);
+  const target = groups.find((g) => g.id === groupId);
+  if (!target) {
+    throw new Error('Group not found.');
+  }
+  if (!target.memberIds.includes(actor.id)) {
+    throw new Error('You are not a member of this group.');
+  }
+  if (target.leaderId === actor.id) {
+    throw new Error('The group leader cannot leave the group. Delete it when no other members remain.');
+  }
+
+  const acknowledgements = readCollection<Acknowledgement[]>(
+    STORAGE_KEYS.acknowledgements,
+    SEED_ACKNOWLEDGEMENTS
+  );
+  if (acknowledgements.some((ack) => ack.groupId === groupId)) {
+    throw new Error('Cannot leave a group that has already acknowledged an assignment.');
+  }
+
+  const updated: Group = {
+    ...target,
+    memberIds: target.memberIds.filter((id) => id !== actor.id),
+  };
+
+  writeCollection(
+    STORAGE_KEYS.groups,
+    groups.map((g) => (g.id === groupId ? updated : g))
+  );
+}
+
+export async function deleteGroup(groupId: string): Promise<void> {
+  await delay(350);
+  const actor = requireSession();
+
+  if (actor.role !== 'student') {
+    throw new Error('Only students can delete a group.');
+  }
+
+  const groups = readCollection<Group[]>(STORAGE_KEYS.groups, SEED_GROUPS);
+  const target = groups.find((g) => g.id === groupId);
+  if (!target) {
+    throw new Error('Group not found.');
+  }
+  if (target.leaderId !== actor.id) {
+    throw new Error('Only the group leader can delete this group.');
+  }
+  if (target.memberIds.length > 1) {
+    throw new Error('Cannot delete a group while other members are still in it.');
+  }
+
+  const acknowledgements = readCollection<Acknowledgement[]>(
+    STORAGE_KEYS.acknowledgements,
+    SEED_ACKNOWLEDGEMENTS
+  );
+  if (acknowledgements.some((ack) => ack.groupId === groupId)) {
+    throw new Error('Cannot delete a group that has already acknowledged an assignment.');
+  }
+
+  writeCollection(
+    STORAGE_KEYS.groups,
+    groups.filter((g) => g.id !== groupId)
+  );
 }
