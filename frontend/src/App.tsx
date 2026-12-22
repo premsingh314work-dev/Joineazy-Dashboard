@@ -7,6 +7,7 @@ import { Sidebar } from './components/Sidebar';
 import { AppProvider } from './context/AppContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Login } from './pages/Login';
+import { ProfessorDashboard } from './pages/ProfessorDashboard';
 import { Register } from './pages/Register';
 import type { Role } from './types';
 
@@ -111,7 +112,7 @@ function AppLayout() {
                 path="/professor"
                 element={
                   <ProtectedRoute role="admin">
-                    <DashboardPlaceholder title="Professor dashboard" />
+                    <ProfessorDashboard />
                   </ProtectedRoute>
                 }
               />
