@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { BookOpen, LayoutDashboard, RotateCcw, X } from 'lucide-react';
+import { BookOpen, LayoutDashboard, RotateCcw, Users, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useApp } from '../context/AppContext';
 
@@ -90,6 +90,12 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             <BookOpen className="h-4 w-4" />
             <span>{isAdmin ? 'Courses' : 'My Courses'}</span>
           </NavLink>
+          {!isAdmin && (
+            <NavLink to="/student/groups" onClick={onClose} className={navLinkClass}>
+              <Users className="h-4 w-4" />
+              <span>Groups</span>
+            </NavLink>
+          )}
         </nav>
 
         <div className="border-t border-white/15 p-4">
