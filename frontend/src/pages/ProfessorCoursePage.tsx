@@ -193,16 +193,27 @@ export function ProfessorCoursePage() {
             <div className="py-10 text-center text-sm text-[var(--text-secondary)]">
               <p>
                 {data.assignments.length === 0
-                  ? 'No assignments created for this course yet.'
-                  : 'No assignments match your current search or filter.'}
+                  ? 'No assignments yet.'
+                  : 'No assignments match your search or filter.'}
               </p>
-              {data.assignments.length === 0 && (
+              {data.assignments.length === 0 ? (
                 <button
                   type="button"
                   onClick={openCreateModal}
                   className="mt-2 text-sm font-medium text-[var(--primary)] underline hover:text-[var(--primary-hover)]"
                 >
-                  Create the first assignment
+                  Create assignment
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setFilter('all');
+                  }}
+                  className="mt-2 text-sm font-medium text-[var(--secondary)] underline hover:text-[var(--primary)]"
+                >
+                  Clear filters
                 </button>
               )}
             </div>

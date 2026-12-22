@@ -115,11 +115,11 @@ export function StudentCoursesDashboard() {
 
       <ErrorBanner error={error} onDismiss={reload} />
 
-      {!summaries || summaries.length === 0 ? (
+      {!error && (!summaries || summaries.length === 0) ? (
         <p className="py-10 text-center text-sm text-[var(--text-secondary)]">
           You are not enrolled in any courses yet.
         </p>
-      ) : (
+      ) : summaries && summaries.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2">
           {summaries.map(
             ({
@@ -171,7 +171,7 @@ export function StudentCoursesDashboard() {
             )
           )}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

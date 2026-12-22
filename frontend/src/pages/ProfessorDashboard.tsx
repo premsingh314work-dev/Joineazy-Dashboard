@@ -75,11 +75,11 @@ export function ProfessorDashboard() {
 
       <ErrorBanner error={error} onDismiss={reload} />
 
-      {!summaries || summaries.length === 0 ? (
+      {!error && (!summaries || summaries.length === 0) ? (
         <p className="py-10 text-center text-sm text-[var(--text-secondary)]">
           You are not teaching any courses yet.
         </p>
-      ) : (
+      ) : summaries && summaries.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2">
           {summaries.map(({ course, assignmentCount, overdueCount, nextDeadline }) => (
             <Link
@@ -125,7 +125,7 @@ export function ProfessorDashboard() {
             </Link>
           ))}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

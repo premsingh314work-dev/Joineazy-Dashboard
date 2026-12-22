@@ -294,11 +294,25 @@ export function StudentCoursePage() {
           />
 
           {filteredAssignments.length === 0 ? (
-            <p className="py-10 text-center text-sm text-[var(--text-secondary)]">
-              {totalAssignments === 0
-                ? 'No assignments posted for this course yet.'
-                : 'No assignments match your current search or filter.'}
-            </p>
+            <div className="py-10 text-center text-sm text-[var(--text-secondary)]">
+              <p>
+                {totalAssignments === 0
+                  ? 'No assignments in this course yet.'
+                  : 'No assignments match your search or filter.'}
+              </p>
+              {totalAssignments > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setFilter('all');
+                  }}
+                  className="mt-2 text-sm font-medium text-[var(--secondary)] underline hover:text-[var(--primary)]"
+                >
+                  Clear filters
+                </button>
+              )}
+            </div>
           ) : (
             <div className="space-y-4">
               {filteredAssignments.map((assignment) => {
