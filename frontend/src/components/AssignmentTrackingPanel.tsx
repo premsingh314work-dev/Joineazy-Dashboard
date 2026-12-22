@@ -102,7 +102,7 @@ export function AssignmentTrackingPanel({
           type="button"
           onClick={() => setExpanded((prev) => !prev)}
           aria-expanded={expanded}
-          className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--border)]"
+          className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--border)]"
         >
           <span>{expanded ? 'Hide details' : 'View details'}</span>
           {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -162,7 +162,7 @@ export function AssignmentTrackingPanel({
                             type="button"
                             disabled={isBusy}
                             onClick={() => handleReview(ack.id, 'approved')}
-                            className="inline-flex flex-1 items-center justify-center gap-1 rounded-md bg-[var(--success)] px-2 py-1 text-[11px] font-medium text-[var(--text-light)] transition-opacity hover:opacity-90 disabled:opacity-50"
+                            className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-md bg-[var(--success)] px-2 py-2 text-[11px] font-medium text-[var(--text-light)] transition-opacity hover:opacity-90 disabled:opacity-50"
                           >
                             <Check className="h-3 w-3" />
                             Accept
@@ -171,7 +171,7 @@ export function AssignmentTrackingPanel({
                             type="button"
                             disabled={isBusy}
                             onClick={() => handleReview(ack.id, 'rejected')}
-                            className="inline-flex flex-1 items-center justify-center gap-1 rounded-md bg-[var(--danger)] px-2 py-1 text-[11px] font-medium text-[var(--text-light)] transition-opacity hover:opacity-90 disabled:opacity-50"
+                            className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-md bg-[var(--danger)] px-2 py-2 text-[11px] font-medium text-[var(--text-light)] transition-opacity hover:opacity-90 disabled:opacity-50"
                           >
                             <X className="h-3 w-3" />
                             Reject
@@ -238,7 +238,7 @@ export function AssignmentTrackingPanel({
                               type="button"
                               disabled={isBusy}
                               onClick={() => handleReview(ack.id, 'approved')}
-                              className="inline-flex flex-1 items-center justify-center gap-1 rounded-md bg-[var(--success)] px-2 py-1 text-[11px] font-medium text-[var(--text-light)] transition-opacity hover:opacity-90 disabled:opacity-50"
+                              className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-md bg-[var(--success)] px-2 py-2 text-[11px] font-medium text-[var(--text-light)] transition-opacity hover:opacity-90 disabled:opacity-50"
                             >
                               <Check className="h-3 w-3" />
                               Accept
@@ -247,7 +247,7 @@ export function AssignmentTrackingPanel({
                               type="button"
                               disabled={isBusy}
                               onClick={() => handleReview(ack.id, 'rejected')}
-                              className="inline-flex flex-1 items-center justify-center gap-1 rounded-md bg-[var(--danger)] px-2 py-1 text-[11px] font-medium text-[var(--text-light)] transition-opacity hover:opacity-90 disabled:opacity-50"
+                              className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-md bg-[var(--danger)] px-2 py-2 text-[11px] font-medium text-[var(--text-light)] transition-opacity hover:opacity-90 disabled:opacity-50"
                             >
                               <X className="h-3 w-3" />
                               Reject

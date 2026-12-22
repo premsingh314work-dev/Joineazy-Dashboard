@@ -104,7 +104,7 @@ export function Modal({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className={`max-h-[90vh] w-full overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6 shadow-md focus:outline-none ${maxWidthClass}`}
+        className={`max-h-[90vh] w-full overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 shadow-md focus:outline-none sm:p-6 ${maxWidthClass}`}
         onClick={(e) => e.stopPropagation()}
       >
         {children}

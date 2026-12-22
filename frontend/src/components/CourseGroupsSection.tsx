@@ -65,7 +65,7 @@ export function CourseGroupsSection({
           <button
             type="button"
             onClick={onOpenCreateModal}
-            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md bg-[var(--primary)] px-3.5 py-2 text-xs font-medium text-[var(--text-light)] transition-colors hover:bg-[var(--primary-hover)]"
+            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-md bg-[var(--primary)] px-3.5 py-2 text-xs font-medium text-[var(--text-light)] transition-colors hover:bg-[var(--primary-hover)]"
           >
             <Plus className="h-3.5 w-3.5" />
             Create a group
@@ -130,7 +130,7 @@ export function CourseGroupsSection({
                     type="button"
                     disabled={joiningGroupId === group.id}
                     onClick={() => handleJoin(group.id)}
-                    className="inline-flex shrink-0 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--background)] disabled:opacity-60"
+                    className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--background)] disabled:opacity-60"
                   >
                     {joiningGroupId === group.id ? 'Joining...' : 'Join'}
                   </button>

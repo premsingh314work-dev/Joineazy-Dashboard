@@ -403,7 +403,7 @@ export function StudentCoursePage() {
                               <button
                                 type="button"
                                 onClick={scrollToGroupsSection}
-                                className="inline-flex items-center justify-center rounded-md bg-[var(--primary)] px-3 py-1.5 text-xs font-medium text-[var(--text-light)] transition-colors hover:bg-[var(--primary-hover)]"
+                                className="inline-flex min-h-10 items-center justify-center rounded-md bg-[var(--primary)] px-3 py-2 text-xs font-medium text-[var(--text-light)] transition-colors hover:bg-[var(--primary-hover)]"
                               >
                                 Create or join a group
                               </button>
@@ -413,7 +413,7 @@ export function StudentCoursePage() {
                               type="button"
                               disabled={isSubmittingId === assignment.id}
                               onClick={() => setPendingSubmitAssignment(assignment)}
-                              className="inline-flex w-full items-center justify-center rounded-md bg-[var(--primary)] px-4 py-2 text-xs font-medium text-[var(--text-light)] transition-colors hover:bg-[var(--primary-hover)] disabled:opacity-60 sm:w-auto"
+                              className="inline-flex min-h-10 w-full items-center justify-center rounded-md bg-[var(--primary)] px-4 py-2 text-xs font-medium text-[var(--text-light)] transition-colors hover:bg-[var(--primary-hover)] disabled:opacity-60 sm:w-auto"
                             >
                               Yes, I have submitted
                             </button>

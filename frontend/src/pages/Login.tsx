@@ -147,10 +147,10 @@ export function Login() {
               key={account.email}
               type="button"
               onClick={() => fillDemoAccount(account.email, account.password)}
-              className="flex w-full items-center justify-between py-2 text-left text-xs transition-colors hover:text-[var(--primary)]"
+              className="flex min-h-10 w-full flex-col gap-0.5 py-2 text-left text-xs transition-colors hover:text-[var(--primary)] sm:flex-row sm:items-center sm:justify-between"
             >
               <span className="font-medium text-[var(--text-primary)]">{account.label}</span>
-              <span className="text-[var(--text-secondary)]">
+              <span className="break-all text-[var(--text-secondary)]">
                 {account.email} / {account.password}
               </span>
             </button>

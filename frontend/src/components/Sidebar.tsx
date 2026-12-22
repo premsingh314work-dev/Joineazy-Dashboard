@@ -93,7 +93,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             type="button"
             disabled={isResetting}
             onClick={handleReset}
-            className="flex w-full items-center justify-center gap-2 rounded-md border border-white/20 bg-white/10 px-3 py-2 text-xs font-medium text-[var(--text-light)] transition-colors hover:bg-white/20 disabled:opacity-60"
+            className="flex min-h-10 w-full items-center justify-center gap-2 rounded-md border border-white/20 bg-white/10 px-3 py-2 text-xs font-medium text-[var(--text-light)] transition-colors hover:bg-white/20 disabled:opacity-60"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             {isResetting ? 'Restoring...' : 'Reset Demo Data'}

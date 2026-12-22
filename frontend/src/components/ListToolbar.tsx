@@ -52,7 +52,7 @@ export function ListToolbar<T extends string>({
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => onFilterChange(option.id)}
-                className={`-mb-px border-b-2 pb-2 text-xs font-medium transition-colors ${
+                className={`-mb-px inline-flex min-h-10 items-center border-b-2 text-xs font-medium transition-colors ${
                   isActive
                     ? 'border-[var(--primary)] text-[var(--text-primary)]'
                     : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -67,7 +67,7 @@ export function ListToolbar<T extends string>({
         <button
           type="button"
           onClick={onToggleSort}
-          className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--background)]"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--background)]"
         >
           <ArrowUpDown className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
           {sortOrder === 'due-asc' ? 'Due soonest' : 'Due latest'}

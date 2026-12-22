@@ -167,7 +167,7 @@ export function ProfessorCoursePage() {
               <button
                 type="button"
                 onClick={openCreateModal}
-                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md bg-[var(--primary)] px-3.5 py-2 text-sm font-medium text-[var(--text-light)] transition-colors hover:bg-[var(--primary-hover)]"
+                className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-md bg-[var(--primary)] px-3.5 py-2 text-sm font-medium text-[var(--text-light)] transition-colors hover:bg-[var(--primary-hover)]"
               >
                 <Plus className="h-4 w-4" />
                 Create assignment
@@ -288,7 +288,7 @@ export function ProfessorCoursePage() {
                         type="button"
                         onClick={() => openEditModal(assignment)}
                         aria-label={`Edit ${assignment.title}`}
-                        className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--background)]"
+                        className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--background)]"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                         Edit
