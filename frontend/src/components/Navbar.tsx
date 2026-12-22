@@ -1,7 +1,7 @@
-import { useNavigate } from 'react-router-dom';
-import { LogOut, Menu, Moon, Sun } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import { useAuth } from '../context/AuthContext';
+import { useNavigate } from "react-router-dom";
+import { LogOut, Menu, Moon, Sun } from "lucide-react";
+import { useApp } from "../context/AppContext";
+import { useAuth } from "../context/AuthContext";
 
 interface NavbarProps {
   onToggleSidebar: () => void;
@@ -14,7 +14,7 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
 
   const handleSignOut = () => {
     logout();
-    navigate('/login', { replace: true });
+    navigate("/login", { replace: true });
   };
 
   return (
@@ -32,26 +32,34 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
             </button>
           )}
 
-          <span className="text-base font-semibold text-[var(--text-primary)]">JoinEazy</span>
+          <span className="text-base font-semibold text-[var(--text-primary)]">
+            JoinEazy
+          </span>
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          {user && (
+          {/* {user && (
             <div className="hidden text-right sm:block">
               <p className="text-xs font-medium text-[var(--text-primary)]">{user.name}</p>
               <p className="text-[11px] text-[var(--text-secondary)]">
                 {user.role === 'admin' ? 'Professor' : 'Student'}
               </p>
             </div>
-          )}
+          )} */}
 
           <button
             type="button"
             onClick={toggleDarkMode}
-            aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label={
+              darkMode ? "Switch to light mode" : "Switch to dark mode"
+            }
             className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--background)] hover:text-[var(--text-primary)]"
           >
-            {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            {darkMode ? (
+              <Sun className="h-4 w-4" />
+            ) : (
+              <Moon className="h-4 w-4" />
+            )}
           </button>
 
           {user && (
