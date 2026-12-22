@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, RotateCcw, Users, X } from 'lucide-react';
+import { LayoutDashboard, RotateCcw, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 interface SidebarProps {
@@ -14,7 +14,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
   if (!currentUser) return null;
 
   const isAdmin = currentUser.role === 'admin';
-  const dashboardPath = isAdmin ? '/admin' : '/student';
+  const dashboardPath = isAdmin ? '/professor' : '/student';
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
@@ -59,23 +59,14 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             {currentUser.department}
           </p>
           <p className="mt-2 text-xs text-[var(--text-light)]/70">
-            {isAdmin ? 'Professor (Admin)' : 'Student'}
+            {isAdmin ? 'Professor' : 'Student'}
           </p>
         </div>
 
         <nav className="flex-1 space-y-1 px-3 py-3">
           <NavLink to={dashboardPath} onClick={onClose} className={navLinkClass}>
             <LayoutDashboard className="h-4 w-4" />
-            <span>{isAdmin ? 'Manage Assignments' : 'My Assignments'}</span>
-          </NavLink>
-
-          <NavLink
-            to="/login"
-            onClick={onClose}
-            className={({ isActive }) => `${navLinkClass({ isActive })} lg:hidden`}
-          >
-            <Users className="h-4 w-4" />
-            <span>Switch account</span>
+            <span>{isAdmin ? 'Courses & Assignments' : 'My Courses'}</span>
           </NavLink>
         </nav>
 

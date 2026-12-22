@@ -1,39 +1,73 @@
 import { useState, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { LoadingSkeleton } from './components/LoadingSkeleton';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
-import { AppProvider, useApp } from './context/AppContext';
-import { AuthProvider } from './context/AuthContext';
-import { AdminDashboard } from './pages/AdminDashboard';
+import { AppProvider } from './context/AppContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { Login } from './pages/Login';
-import { StudentDashboard } from './pages/StudentDashboard';
+import { Register } from './pages/Register';
 import type { Role } from './types';
 
-function RequireRole({ role, children }: { role: Role; children: ReactNode }) {
-  const { currentUser } = useApp();
-  if (!currentUser) {
+function dashboardPathFor(role: Role): string {
+  return role === 'admin' ? '/professor' : '/student';
+}
+
+function ProtectedRoute({ role, children }: { role: Role; children: ReactNode }) {
+  const { user, isRestoring } = useAuth();
+  if (isRestoring) {
+    return <LoadingSkeleton rows={3} />;
+  }
+  if (!user) {
     return <Navigate to="/login" replace />;
   }
-  if (currentUser.role !== role) {
-    return <Navigate to={currentUser.role === 'admin' ? '/admin' : '/student'} replace />;
+  if (user.role !== role) {
+    return <Navigate to={dashboardPathFor(user.role)} replace />;
+  }
+  return <>{children}</>;
+}
+
+function PublicOnlyRoute({ children }: { children: ReactNode }) {
+  const { user, isRestoring } = useAuth();
+  if (isRestoring) {
+    return <LoadingSkeleton rows={2} />;
+  }
+  if (user) {
+    return <Navigate to={dashboardPathFor(user.role)} replace />;
   }
   return <>{children}</>;
 }
 
 function DefaultRedirect() {
-  const { currentUser } = useApp();
-  if (!currentUser) {
+  const { user, isRestoring } = useAuth();
+  if (isRestoring) {
+    return <LoadingSkeleton rows={3} />;
+  }
+  if (!user) {
     return <Navigate to="/login" replace />;
   }
-  return <Navigate to={currentUser.role === 'admin' ? '/admin' : '/student'} replace />;
+  return <Navigate to={dashboardPathFor(user.role)} replace />;
+}
+
+function DashboardPlaceholder({ title }: { title: string }) {
+  const { user } = useAuth();
+  return (
+    <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6">
+      <h1 className="text-2xl font-semibold text-[var(--text-primary)]">{title}</h1>
+      <p className="mt-2 text-sm text-[var(--text-secondary)]">
+        Welcome back, {user?.name}.
+      </p>
+    </div>
+  );
 }
 
 function AppLayout() {
-  const { currentUser } = useApp();
+  const { user } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
 
-  const showSidebar = Boolean(currentUser) && location.pathname !== '/login';
+  const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
+  const showSidebar = Boolean(user) && !isAuthPage;
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--background)] text-[var(--text-primary)]">
@@ -47,21 +81,37 @@ function AppLayout() {
         <main className="min-w-0 flex-1">
           <div className="mx-auto max-w-5xl p-4 sm:p-6 lg:p-8">
             <Routes>
-              <Route path="/login" element={<Login />} />
+              <Route path="/" element={<DefaultRedirect />} />
               <Route
-                path="/student"
+                path="/login"
                 element={
-                  <RequireRole role="student">
-                    <StudentDashboard />
-                  </RequireRole>
+                  <PublicOnlyRoute>
+                    <Login />
+                  </PublicOnlyRoute>
                 }
               />
               <Route
-                path="/admin"
+                path="/register"
                 element={
-                  <RequireRole role="admin">
-                    <AdminDashboard />
-                  </RequireRole>
+                  <PublicOnlyRoute>
+                    <Register />
+                  </PublicOnlyRoute>
+                }
+              />
+              <Route
+                path="/student"
+                element={
+                  <ProtectedRoute role="student">
+                    <DashboardPlaceholder title="Student dashboard" />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/professor"
+                element={
+                  <ProtectedRoute role="admin">
+                    <DashboardPlaceholder title="Professor dashboard" />
+                  </ProtectedRoute>
                 }
               />
               <Route path="*" element={<DefaultRedirect />} />
