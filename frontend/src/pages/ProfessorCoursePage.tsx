@@ -210,10 +210,30 @@ export function ProfessorCoursePage() {
             <div className="space-y-4">
               {filteredAssignments.map((assignment) => {
                 const overdue = isAssignmentOverdue(assignment.deadline);
+                const acks = acknowledgementsByAssignment[assignment.id] ?? [];
+                const expectedCount =
+                  assignment.submissionType === 'group' ? groups.length : roster.length;
+                const approvedCount =
+                  assignment.submissionType === 'group'
+                    ? groups.filter((group) =>
+                        acks.some(
+                          (ack) => ack.groupId === group.id && ack.approvalStatus === 'approved'
+                        )
+                      ).length
+                    : roster.filter((student) =>
+                        acks.some(
+                          (ack) => ack.studentId === student.id && ack.approvalStatus === 'approved'
+                        )
+                      ).length;
+                const hasUnsubmittedOverdue =
+                  overdue && (expectedCount === 0 || approvedCount < expectedCount);
+
                 return (
                   <article
                     key={assignment.id}
-                    className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5"
+                    className={`rounded-lg border bg-[var(--surface)] p-5 ${
+                      hasUnsubmittedOverdue ? 'border-[var(--danger)]' : 'border-[var(--border)]'
+                    }`}
                   >
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                       <div className="min-w-0 flex-1">

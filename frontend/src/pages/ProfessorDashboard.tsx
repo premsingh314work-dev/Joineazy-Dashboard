@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { getAssignmentsByCourse, getCoursesForUser } from '../api';
-import { formatDateTimeDDMMYYYY } from '../components/AssignmentCard';
+import { formatDateTimeDDMMYYYY, isAssignmentOverdue } from '../components/AssignmentCard';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { useApp } from '../context/AppContext';
@@ -12,6 +12,7 @@ import type { Course } from '../types';
 interface ProfessorCourseSummary {
   course: Course;
   assignmentCount: number;
+  overdueCount: number;
   nextDeadline: string | null;
 }
 
@@ -31,9 +32,12 @@ export function ProfessorDashboard() {
           .filter((a) => new Date(a.deadline).getTime() > now)
           .sort((a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime());
 
+        const overdueCount = assignments.filter((a) => isAssignmentOverdue(a.deadline)).length;
+
         return {
           course,
           assignmentCount: assignments.length,
+          overdueCount,
           nextDeadline: upcoming[0]?.deadline ?? null,
         };
       })
@@ -77,7 +81,7 @@ export function ProfessorDashboard() {
         </p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
-          {summaries.map(({ course, assignmentCount, nextDeadline }) => (
+          {summaries.map(({ course, assignmentCount, overdueCount, nextDeadline }) => (
             <Link
               key={course.id}
               to={`/professor/courses/${course.id}`}
@@ -85,9 +89,16 @@ export function ProfessorDashboard() {
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <span className="inline-block rounded bg-[var(--soft-blue)] px-2 py-0.5 text-xs font-medium text-[var(--primary)]">
-                    {course.code}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-block rounded bg-[var(--soft-blue)] px-2 py-0.5 text-xs font-medium text-[var(--primary)]">
+                      {course.code}
+                    </span>
+                    {overdueCount > 0 && (
+                      <span className="rounded bg-[var(--danger-bg)] px-2 py-0.5 text-xs font-medium text-[var(--danger)]">
+                        {overdueCount} overdue
+                      </span>
+                    )}
+                  </div>
                   <h2 className="mt-2 truncate text-base font-semibold text-[var(--text-primary)]">
                     {course.name}
                   </h2>

@@ -7,7 +7,7 @@ import {
   getGroupsByCourse,
   getUsers,
 } from '../api';
-import { formatDateTimeDDMMYYYY } from '../components/AssignmentCard';
+import { formatDateTimeDDMMYYYY, isAssignmentOverdue } from '../components/AssignmentCard';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { useApp } from '../context/AppContext';
@@ -20,6 +20,7 @@ interface StudentCourseSummary {
   professorName: string;
   assignmentCount: number;
   completedCount: number;
+  overdueCount: number;
   nextDeadline: string | null;
 }
 
@@ -45,6 +46,7 @@ export function StudentCoursesDashboard() {
         );
 
         let completedCount = 0;
+        let overdueCount = 0;
         assignments.forEach((assignment, index) => {
           const acks = ackLists[index] ?? [];
           const ack =
@@ -56,6 +58,11 @@ export function StudentCoursesDashboard() {
 
           if (ack?.approvalStatus === 'approved') {
             completedCount += 1;
+          } else if (
+            ack?.approvalStatus === 'rejected' ||
+            (!ack && isAssignmentOverdue(assignment.deadline))
+          ) {
+            overdueCount += 1;
           }
         });
 
@@ -70,6 +77,7 @@ export function StudentCoursesDashboard() {
           professorName: professor?.name ?? 'Professor',
           assignmentCount: assignments.length,
           completedCount,
+          overdueCount,
           nextDeadline: upcoming[0]?.deadline ?? null,
         };
       })
@@ -114,15 +122,29 @@ export function StudentCoursesDashboard() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           {summaries.map(
-            ({ course, professorName, assignmentCount, completedCount, nextDeadline }) => (
+            ({
+              course,
+              professorName,
+              assignmentCount,
+              completedCount,
+              overdueCount,
+              nextDeadline,
+            }) => (
               <Link
                 key={course.id}
                 to={`/student/courses/${course.id}`}
                 className="block rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 transition-colors hover:border-[var(--secondary)] hover:bg-[var(--background)]/40"
               >
-                <span className="inline-block rounded bg-[var(--soft-blue)] px-2 py-0.5 text-xs font-medium text-[var(--primary)]">
-                  {course.code}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-block rounded bg-[var(--soft-blue)] px-2 py-0.5 text-xs font-medium text-[var(--primary)]">
+                    {course.code}
+                  </span>
+                  {overdueCount > 0 && (
+                    <span className="rounded bg-[var(--danger-bg)] px-2 py-0.5 text-xs font-medium text-[var(--danger)]">
+                      {overdueCount} overdue
+                    </span>
+                  )}
+                </div>
                 <h2 className="mt-2 truncate text-base font-semibold text-[var(--text-primary)]">
                   {course.name}
                 </h2>
