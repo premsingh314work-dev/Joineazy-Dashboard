@@ -10,6 +10,7 @@ import { Login } from './pages/Login';
 import { ProfessorCoursePage } from './pages/ProfessorCoursePage';
 import { ProfessorDashboard } from './pages/ProfessorDashboard';
 import { Register } from './pages/Register';
+import { StudentCoursePage } from './pages/StudentCoursePage';
 import { StudentCoursesDashboard } from './pages/StudentCoursesDashboard';
 import type { Role } from './types';
 
@@ -95,6 +96,14 @@ function AppLayout() {
                 element={
                   <ProtectedRoute role="student">
                     <StudentCoursesDashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/student/courses/:courseId"
+                element={
+                  <ProtectedRoute role="student">
+                    <StudentCoursePage />
                   </ProtectedRoute>
                 }
               />
