@@ -1,17 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import { listDemoAccounts } from '../api';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { useAuth } from '../context/AuthContext';
+import type { User } from '../types';
 
 interface FieldErrors {
   email?: string;
   password?: string;
 }
-
-const DEMO_ACCOUNTS = [
-  { label: 'Professor', email: 'elena@demo.com', password: 'password123' },
-  { label: 'Student', email: 'aarav@demo.com', password: 'password123' },
-] as const;
 
 export function Login() {
   const { login } = useAuth();
@@ -22,6 +20,11 @@ export function Login() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [apiError, setApiError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDemoOpen, setIsDemoOpen] = useState(true);
+
+  const { seeded, registered } = listDemoAccounts();
+  const seededProfessors = seeded.filter((account) => account.role === 'admin');
+  const seededStudents = seeded.filter((account) => account.role === 'student');
 
   const validate = (): boolean => {
     const errors: FieldErrors = {};
@@ -57,12 +60,33 @@ export function Login() {
     }
   };
 
-  const fillDemoAccount = (demoEmail: string, demoPassword: string) => {
-    setEmail(demoEmail);
-    setPassword(demoPassword);
+  const fillDemoAccount = (account: User) => {
+    setEmail(account.email);
+    setPassword(account.password);
     setFieldErrors({});
     setApiError(null);
   };
+
+  const renderAccountRow = (account: User, showRole = false) => (
+    <button
+      key={account.id}
+      type="button"
+      onClick={() => fillDemoAccount(account)}
+      className="flex min-h-10 w-full flex-col gap-0.5 py-2 text-left text-xs transition-colors hover:text-[var(--primary)] sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+    >
+      <span className="min-w-0 font-medium text-[var(--text-primary)]">
+        {account.name}
+        {showRole && (
+          <span className="ml-1.5 font-normal text-[var(--text-secondary)]">
+            ({account.role === 'admin' ? 'Professor' : 'Student'})
+          </span>
+        )}
+      </span>
+      <span className="break-all text-[var(--text-secondary)]">
+        {account.email} / {account.password}
+      </span>
+    </button>
+  );
 
   return (
     <div className="mx-auto max-w-md px-4 py-10 sm:px-6 sm:py-14">
@@ -125,7 +149,7 @@ export function Login() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-md bg-[var(--primary)] px-4 py-2 text-sm font-medium text-[var(--text-light)] transition-colors hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+            className="min-h-10 w-full rounded-md bg-[var(--primary)] px-4 py-2 text-sm font-medium text-[var(--text-light)] transition-colors hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting ? 'Signing in...' : 'Sign in'}
           </button>
@@ -140,22 +164,52 @@ export function Login() {
       </div>
 
       <div className="mt-5 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
-        <p className="text-xs font-semibold text-[var(--text-primary)]">Demo logins</p>
-        <div className="mt-2.5 divide-y divide-[var(--border)]">
-          {DEMO_ACCOUNTS.map((account) => (
-            <button
-              key={account.email}
-              type="button"
-              onClick={() => fillDemoAccount(account.email, account.password)}
-              className="flex min-h-10 w-full flex-col gap-0.5 py-2 text-left text-xs transition-colors hover:text-[var(--primary)] sm:flex-row sm:items-center sm:justify-between"
-            >
-              <span className="font-medium text-[var(--text-primary)]">{account.label}</span>
-              <span className="break-all text-[var(--text-secondary)]">
-                {account.email} / {account.password}
-              </span>
-            </button>
-          ))}
-        </div>
+        <button
+          type="button"
+          onClick={() => setIsDemoOpen((prev) => !prev)}
+          aria-expanded={isDemoOpen}
+          className="flex min-h-10 w-full items-center justify-between text-left text-xs font-semibold text-[var(--text-primary)] transition-colors hover:text-[var(--secondary)]"
+        >
+          <span>Demo accounts</span>
+          {isDemoOpen ? (
+            <ChevronUp className="h-4 w-4 text-[var(--text-secondary)]" />
+          ) : (
+            <ChevronDown className="h-4 w-4 text-[var(--text-secondary)]" />
+          )}
+        </button>
+
+        {isDemoOpen && (
+          <div className="mt-2 space-y-4 border-t border-[var(--border)] pt-3">
+            <p className="text-[11px] text-[var(--text-secondary)]">
+              Click any row to fill the sign-in form.
+            </p>
+
+            <div>
+              <p className="text-[11px] font-semibold text-[var(--text-secondary)]">Professors</p>
+              <div className="mt-1 divide-y divide-[var(--border)]">
+                {seededProfessors.map((account) => renderAccountRow(account))}
+              </div>
+            </div>
+
+            <div>
+              <p className="text-[11px] font-semibold text-[var(--text-secondary)]">Students</p>
+              <div className="mt-1 divide-y divide-[var(--border)]">
+                {seededStudents.map((account) => renderAccountRow(account))}
+              </div>
+            </div>
+
+            {registered.length > 0 && (
+              <div>
+                <p className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                  Registered in this browser
+                </p>
+                <div className="mt-1 divide-y divide-[var(--border)]">
+                  {registered.map((account) => renderAccountRow(account, true))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -99,6 +99,21 @@ export async function login(email: string, password: string): Promise<AuthRespon
   return { user, token };
 }
 
+export interface DemoAccountsResult {
+  seeded: User[];
+  registered: User[];
+}
+
+// Demo-only: exposes mock credentials without a session so reviewers can sign in easily.
+export function listDemoAccounts(): DemoAccountsResult {
+  const seededIds = new Set(SEED_USERS.map((u) => u.id));
+  const users = readCollection<User[]>(STORAGE_KEYS.users, SEED_USERS);
+  return {
+    seeded: users.filter((u) => seededIds.has(u.id)),
+    registered: users.filter((u) => !seededIds.has(u.id)),
+  };
+}
+
 export async function getSession(): Promise<User> {
   await delay(300);
   return requireSession();

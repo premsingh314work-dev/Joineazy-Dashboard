@@ -1,4 +1,11 @@
-export { register, login, getSession, type AuthResponse } from './auth';
+export {
+  register,
+  login,
+  getSession,
+  listDemoAccounts,
+  type AuthResponse,
+  type DemoAccountsResult,
+} from './auth';
 export { getCoursesForUser, getCourseRoster, getUsers } from './courses';
 export {
   getAssignmentsByCourse,
