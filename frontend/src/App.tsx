@@ -14,7 +14,6 @@ import { Register } from './pages/Register';
 import { StudentCoursePage } from './pages/StudentCoursePage';
 import { StudentCoursesDashboard } from './pages/StudentCoursesDashboard';
 import { StudentCoursesPage } from './pages/StudentCoursesPage';
-import { StudentGroupsPage } from './pages/StudentGroupsPage';
 import type { Role } from './types';
 
 function dashboardPathFor(role: Role): string {
@@ -107,14 +106,6 @@ function AppLayout() {
                 element={
                   <ProtectedRoute role="student">
                     <StudentCoursesPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/student/groups"
-                element={
-                  <ProtectedRoute role="student">
-                    <StudentGroupsPage />
                   </ProtectedRoute>
                 }
               />
