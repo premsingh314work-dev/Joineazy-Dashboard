@@ -4,16 +4,19 @@ import { ArrowLeft, ExternalLink, Pencil, Plus } from 'lucide-react';
 import {
   getAcknowledgementsForAssignment,
   getAssignmentsByCourse,
+  getCourseRoster,
   getCoursesForUser,
+  getGroupsByCourse,
 } from '../api';
 import { formatDateTimeDDMMYYYY, isAssignmentOverdue } from '../components/AssignmentCard';
+import { AssignmentTrackingPanel } from '../components/AssignmentTrackingPanel';
 import { CourseAssignmentModal } from '../components/CourseAssignmentModal';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { ListToolbar, type FilterOption } from '../components/ListToolbar';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { useAuth } from '../context/AuthContext';
 import { useAsyncData } from '../hooks/useAsyncData';
-import type { Acknowledgement, Assignment, Course } from '../types';
+import type { Acknowledgement, Assignment, Course, Group, User } from '../types';
 
 type CourseAssignmentFilter = 'all' | 'active' | 'overdue';
 type SortOrder = 'due-asc' | 'due-desc';
@@ -27,6 +30,8 @@ const FILTER_OPTIONS: readonly FilterOption<CourseAssignmentFilter>[] = [
 interface CoursePageData {
   course: Course | null;
   assignments: Assignment[];
+  roster: User[];
+  groups: Group[];
   acknowledgementsByAssignment: Record<string, Acknowledgement[]>;
 }
 
@@ -42,15 +47,32 @@ export function ProfessorCoursePage() {
 
   const fetchCourseData = useCallback(async (): Promise<CoursePageData> => {
     if (!user || !courseId) {
-      return { course: null, assignments: [], acknowledgementsByAssignment: {} };
+      return {
+        course: null,
+        assignments: [],
+        roster: [],
+        groups: [],
+        acknowledgementsByAssignment: {},
+      };
     }
     const courses = await getCoursesForUser(user.id);
     const course = courses.find((c) => c.id === courseId && c.professorId === user.id) ?? null;
     if (!course) {
-      return { course: null, assignments: [], acknowledgementsByAssignment: {} };
+      return {
+        course: null,
+        assignments: [],
+        roster: [],
+        groups: [],
+        acknowledgementsByAssignment: {},
+      };
     }
 
-    const assignments = await getAssignmentsByCourse(course.id);
+    const [assignments, roster, groups] = await Promise.all([
+      getAssignmentsByCourse(course.id),
+      getCourseRoster(course.id),
+      getGroupsByCourse(course.id),
+    ]);
+
     const ackEntries = await Promise.all(
       assignments.map(async (assignment) => {
         const acks = await getAcknowledgementsForAssignment(assignment.id);
@@ -61,6 +83,8 @@ export function ProfessorCoursePage() {
     return {
       course,
       assignments,
+      roster,
+      groups,
       acknowledgementsByAssignment: Object.fromEntries(ackEntries),
     };
   }, [user, courseId]);
@@ -95,6 +119,8 @@ export function ProfessorCoursePage() {
   }
 
   const course = data?.course;
+  const roster = data?.roster ?? [];
+  const groups = data?.groups ?? [];
   const acknowledgementsByAssignment = data?.acknowledgementsByAssignment ?? {};
 
   const openCreateModal = () => {
@@ -229,6 +255,14 @@ export function ProfessorCoursePage() {
                         Edit
                       </button>
                     </div>
+
+                    <AssignmentTrackingPanel
+                      assignment={assignment}
+                      roster={roster}
+                      groups={groups}
+                      acknowledgements={acknowledgementsByAssignment[assignment.id] ?? []}
+                      onReviewed={reload}
+                    />
                   </article>
                 );
               })}
