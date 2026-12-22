@@ -14,9 +14,12 @@ import { useApp } from "../context/AppContext";
 import type { Assignment, Role, SubmissionRecord } from "../types";
 import { ProgressBar } from "./ProgressBar";
 
-export function isAssignmentOverdue(dueDate: string): boolean {
-  if (!dueDate) return false;
-  return new Date(`${dueDate}T23:59:59`) < new Date();
+export function isAssignmentOverdue(deadline: string): boolean {
+  if (!deadline) return false;
+  const parsed = deadline.includes("T")
+    ? new Date(deadline)
+    : new Date(`${deadline}T23:59:59`);
+  return !Number.isNaN(parsed.getTime()) && new Date() > parsed;
 }
 
 export function formatDateDDMMYYYY(dateInput: string): string {
@@ -31,19 +34,20 @@ export function formatDateDDMMYYYY(dateInput: string): string {
   return `${day}/${month}/${year}`;
 }
 
-export function formatDueDate(dueDate: string): string {
-  if (!dueDate) return "No due date";
-  return formatDateDDMMYYYY(dueDate);
+export function formatDateTimeDDMMYYYY(isoString: string): string {
+  if (!isoString) return "No date";
+  const date = isoString.includes("T")
+    ? new Date(isoString)
+    : new Date(`${isoString}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return isoString;
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  return `${formatDateDDMMYYYY(isoString)}, ${hours}:${minutes}`;
 }
 
-function formatDateTimeDDMMYYYY(isoString: string): string {
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return isoString;
-  const time = date.toLocaleTimeString(undefined, {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  return `${formatDateDDMMYYYY(isoString)}, ${time}`;
+export function formatDueDate(deadline: string): string {
+  if (!deadline) return "No deadline";
+  return formatDateTimeDDMMYYYY(deadline);
 }
 
 type StatusKey =
@@ -133,7 +137,7 @@ export function AssignmentCard({
   const [showStudents, setShowStudents] = useState(false);
 
   const creator = users.find((user) => user.id === assignment.createdBy);
-  const overdue = isAssignmentOverdue(assignment.dueDate);
+  const overdue = isAssignmentOverdue(assignment.deadline);
 
   const studentRecord =
     role === "student" && currentUser
@@ -210,7 +214,7 @@ export function AssignmentCard({
               }`}
             >
               <Calendar className="h-3.5 w-3.5" />
-              Due {formatDueDate(assignment.dueDate)}
+              Due {formatDueDate(assignment.deadline)}
             </span>
 
             {role === "student" && creator && (
@@ -227,7 +231,7 @@ export function AssignmentCard({
             )}
 
             <a
-              href={assignment.driveLink}
+              href={assignment.oneDriveLink}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 font-medium text-[var(--secondary)] hover:text-[var(--primary)] hover:underline"

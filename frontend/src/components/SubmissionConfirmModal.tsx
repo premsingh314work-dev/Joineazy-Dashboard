@@ -26,7 +26,7 @@ export function SubmissionConfirmModal({
     setUrlError(null);
   }, [assignment]);
 
-  const isLate = assignment ? isAssignmentOverdue(assignment.dueDate) : false;
+  const isLate = assignment ? isAssignmentOverdue(assignment.deadline) : false;
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -80,7 +80,7 @@ export function SubmissionConfirmModal({
               </p>
               <div className="mt-3">
                 <a
-                  href={assignment.driveLink}
+                  href={assignment.oneDriveLink}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--secondary)] transition-colors hover:border-[var(--secondary)] hover:text-[var(--primary)]"

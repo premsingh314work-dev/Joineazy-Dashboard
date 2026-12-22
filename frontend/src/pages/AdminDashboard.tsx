@@ -58,7 +58,7 @@ export function AdminDashboard() {
   }, [myCreatedAssignments, getAssignedStudents, isSubmittedBy]);
 
   const overdueCount = useMemo(
-    () => myCreatedAssignments.filter((assignment) => isAssignmentOverdue(assignment.dueDate)).length,
+    () => myCreatedAssignments.filter((assignment) => isAssignmentOverdue(assignment.deadline)).length,
     [myCreatedAssignments]
   );
 
@@ -66,7 +66,7 @@ export function AdminDashboard() {
     const query = searchQuery.trim().toLowerCase();
     return myCreatedAssignments
       .filter((assignment) => {
-        const pastDue = isAssignmentOverdue(assignment.dueDate);
+        const pastDue = isAssignmentOverdue(assignment.deadline);
         if (filter === 'active' && pastDue) return false;
         if (filter === 'past-due' && !pastDue) return false;
         if (query) {
@@ -77,8 +77,8 @@ export function AdminDashboard() {
         return true;
       })
       .sort((a, b) => {
-        const timeA = new Date(a.dueDate).getTime();
-        const timeB = new Date(b.dueDate).getTime();
+        const timeA = new Date(a.deadline).getTime();
+        const timeB = new Date(b.deadline).getTime();
         return sortOrder === 'due-asc' ? timeA - timeB : timeB - timeA;
       });
   }, [myCreatedAssignments, filter, searchQuery, sortOrder]);

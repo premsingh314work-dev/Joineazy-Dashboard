@@ -13,8 +13,8 @@ interface AssignmentModalProps {
 interface FormErrors {
   title?: string;
   description?: string;
-  dueDate?: string;
-  driveLink?: string;
+  deadline?: string;
+  oneDriveLink?: string;
   assignedTo?: string;
 }
 
@@ -27,8 +27,8 @@ export function AssignmentModal({
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [dueDate, setDueDate] = useState('');
-  const [driveLink, setDriveLink] = useState('');
+  const [deadline, setDeadline] = useState('');
+  const [oneDriveLink, setOneDriveLink] = useState('');
   const [assignMode, setAssignMode] = useState<'all' | 'selected'>('all');
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -38,8 +38,8 @@ export function AssignmentModal({
     if (editingAssignment) {
       setTitle(editingAssignment.title);
       setDescription(editingAssignment.description);
-      setDueDate(editingAssignment.dueDate);
-      setDriveLink(editingAssignment.driveLink);
+      setDeadline(editingAssignment.deadline.split('T')[0]);
+      setOneDriveLink(editingAssignment.oneDriveLink);
       if (editingAssignment.assignedTo === 'all') {
         setAssignMode('all');
         setSelectedStudentIds([]);
@@ -52,8 +52,8 @@ export function AssignmentModal({
       nextWeek.setDate(nextWeek.getDate() + 7);
       setTitle('');
       setDescription('');
-      setDueDate(nextWeek.toISOString().split('T')[0]);
-      setDriveLink('https://drive.google.com/drive/folders/');
+      setDeadline(nextWeek.toISOString().split('T')[0]);
+      setOneDriveLink('https://1drv.ms/f/');
       setAssignMode('all');
       setSelectedStudentIds([]);
     }
@@ -73,15 +73,15 @@ export function AssignmentModal({
     const nextErrors: FormErrors = {};
     if (!title.trim()) nextErrors.title = 'Title is required.';
     if (!description.trim()) nextErrors.description = 'Description is required.';
-    if (!dueDate) {
-      nextErrors.dueDate = 'Due date is required.';
-    } else if (dueDate < todayStr) {
-      nextErrors.dueDate = 'Due date cannot be in the past.';
+    if (!deadline) {
+      nextErrors.deadline = 'Deadline is required.';
+    } else if (deadline < todayStr) {
+      nextErrors.deadline = 'Deadline cannot be in the past.';
     }
-    if (!driveLink.trim()) {
-      nextErrors.driveLink = 'Google Drive link is required.';
-    } else if (!/^https?:\/\/.+/i.test(driveLink.trim())) {
-      nextErrors.driveLink = 'Enter a valid URL starting with http:// or https://';
+    if (!oneDriveLink.trim()) {
+      nextErrors.oneDriveLink = 'OneDrive link is required.';
+    } else if (!/^https?:\/\/.+/i.test(oneDriveLink.trim())) {
+      nextErrors.oneDriveLink = 'Enter a valid URL starting with http:// or https://';
     }
     if (assignMode === 'selected' && selectedStudentIds.length === 0) {
       nextErrors.assignedTo = 'Select at least one student.';
@@ -97,8 +97,8 @@ export function AssignmentModal({
     const payload = {
       title,
       description,
-      dueDate,
-      driveLink,
+      deadline: deadline.includes('T') ? deadline : `${deadline}T23:59:00`,
+      oneDriveLink,
       assignedTo: assignMode === 'all' ? ('all' as const) : selectedStudentIds,
     };
 
@@ -185,12 +185,12 @@ export function AssignmentModal({
               id="assignment-due"
               type="date"
               min={todayStr}
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
+              value={deadline}
+              onChange={(e) => setDeadline(e.target.value)}
               className="w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none"
             />
-            {errors.dueDate && (
-              <p className="mt-1 text-xs text-[var(--danger)]">{errors.dueDate}</p>
+            {errors.deadline && (
+              <p className="mt-1 text-xs text-[var(--danger)]">{errors.deadline}</p>
             )}
           </div>
 
@@ -199,18 +199,18 @@ export function AssignmentModal({
               htmlFor="assignment-drive"
               className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
             >
-              Google Drive submission link
+              OneDrive submission link
             </label>
             <input
               id="assignment-drive"
               type="url"
-              value={driveLink}
-              onChange={(e) => setDriveLink(e.target.value)}
-              placeholder="https://drive.google.com/..."
+              value={oneDriveLink}
+              onChange={(e) => setOneDriveLink(e.target.value)}
+              placeholder="https://1drv.ms/..."
               className="w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/60 focus:border-[var(--primary)] focus:outline-none"
             />
-            {errors.driveLink && (
-              <p className="mt-1 text-xs text-[var(--danger)]">{errors.driveLink}</p>
+            {errors.oneDriveLink && (
+              <p className="mt-1 text-xs text-[var(--danger)]">{errors.oneDriveLink}</p>
             )}
           </div>
         </div>

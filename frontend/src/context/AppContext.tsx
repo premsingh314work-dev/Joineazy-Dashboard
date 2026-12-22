@@ -7,7 +7,12 @@ import {
   useCallback,
   type ReactNode,
 } from 'react';
-import { SEED_ASSIGNMENTS, SEED_SUBMISSIONS, SEED_USERS } from '../data/seedData';
+import {
+  SEED_ASSIGNMENTS,
+  SEED_SUBMISSIONS,
+  SEED_USERS,
+  STORAGE_KEYS,
+} from '../data/seedData';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import type {
   Assignment,
@@ -66,18 +71,18 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [currentUserId, setCurrentUserId, userStorageError] = useLocalStorage<string | null>(
-    'joineazy_current_user_id',
+    STORAGE_KEYS.currentUserId,
     null
   );
   const [assignments, setAssignments, assignmentsStorageError] = useLocalStorage<Assignment[]>(
-    'joineazy_assignments',
+    STORAGE_KEYS.assignments,
     SEED_ASSIGNMENTS
   );
   const [submissions, setSubmissions, submissionsStorageError] = useLocalStorage<SubmissionMap>(
-    'joineazy_submissions',
+    STORAGE_KEYS.submissions,
     SEED_SUBMISSIONS
   );
-  const [darkMode, setDarkMode] = useLocalStorage<boolean>('joineazy_dark_mode', false);
+  const [darkMode, setDarkMode] = useLocalStorage<boolean>(STORAGE_KEYS.darkMode, false);
   const [isLoading, setIsLoading] = useState(true);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -133,20 +138,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [setDarkMode]);
 
   const createAssignment = useCallback(
-    ({ title, description, dueDate, driveLink, assignedTo }: AssignmentPayload) => {
+    ({
+      courseId = 'course-1',
+      title,
+      description,
+      deadline,
+      oneDriveLink,
+      submissionType = 'individual',
+      assignedTo,
+    }: AssignmentPayload) => {
       if (!currentUser || currentUser.role !== 'admin') {
         setActionError('Only professors (admins) can create assignments.');
         return null;
       }
       const newAssignment: Assignment = {
         id: `asgn-${Date.now()}`,
+        courseId,
         title: title.trim(),
         description: description.trim(),
-        dueDate,
-        driveLink: driveLink.trim(),
+        deadline,
+        oneDriveLink: oneDriveLink.trim(),
+        submissionType,
         createdBy: currentUser.id,
         assignedTo,
-        createdAt: new Date().toISOString().split('T')[0],
+        createdAt: new Date().toISOString(),
       };
       setAssignments((prev) => [newAssignment, ...prev]);
       return newAssignment;
@@ -171,10 +186,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
                   updates.description !== undefined
                     ? updates.description.trim()
                     : assignment.description,
-                driveLink:
-                  updates.driveLink !== undefined
-                    ? updates.driveLink.trim()
-                    : assignment.driveLink,
+                oneDriveLink:
+                  updates.oneDriveLink !== undefined
+                    ? updates.oneDriveLink.trim()
+                    : assignment.oneDriveLink,
               }
             : assignment
         )
@@ -213,7 +228,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       const targetAssignment = assignments.find((a) => a.id === assignmentId);
       const isLate = targetAssignment
-        ? new Date() > new Date(`${targetAssignment.dueDate}T23:59:59`)
+        ? new Date() > new Date(targetAssignment.deadline)
         : false;
       const trimmedUrl = submittedFileUrl?.trim();
 

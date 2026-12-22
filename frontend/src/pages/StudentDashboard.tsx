@@ -27,7 +27,7 @@ function getAssignmentStatusCategory(
 ): AssignmentStatusCategory {
   if (record?.approvalStatus === 'approved') return 'submitted';
   if (record?.approvalStatus === 'pending_approval') return 'awaiting_approval';
-  if (record?.approvalStatus === 'rejected' || isAssignmentOverdue(assignment.dueDate)) {
+  if (record?.approvalStatus === 'rejected' || isAssignmentOverdue(assignment.deadline)) {
     return 'overdue';
   }
   return 'pending';
@@ -138,8 +138,8 @@ export function StudentDashboard() {
         return true;
       })
       .sort((a, b) => {
-        const timeA = new Date(a.dueDate).getTime();
-        const timeB = new Date(b.dueDate).getTime();
+        const timeA = new Date(a.deadline).getTime();
+        const timeB = new Date(b.deadline).getTime();
         return sortOrder === 'due-asc' ? timeA - timeB : timeB - timeA;
       });
   }, [myAssignments, currentUser, getSubmissionRecord, statusFilter, searchQuery, sortOrder]);

@@ -4,33 +4,70 @@ export interface User {
   id: string;
   name: string;
   email: string;
+  // Plain-text password for mock localStorage auth only (no backend).
+  password: string;
   role: Role;
   department: string;
   avatarInitials: string;
 }
 
+export interface Course {
+  id: string;
+  name: string;
+  code: string;
+  professorId: string;
+  studentIds: string[];
+}
+
+export type SubmissionType = 'individual' | 'group';
+
 export type AssignedTo = 'all' | string[];
 
 export interface Assignment {
   id: string;
+  courseId: string;
   title: string;
   description: string;
-  dueDate: string;
-  driveLink: string;
+  deadline: string;
+  oneDriveLink: string;
+  submissionType: SubmissionType;
   createdBy: string;
   assignedTo: AssignedTo;
   createdAt: string;
 }
 
 export interface AssignmentPayload {
+  courseId?: string;
   title: string;
   description: string;
-  dueDate: string;
-  driveLink: string;
+  deadline: string;
+  oneDriveLink: string;
+  submissionType?: SubmissionType;
   assignedTo: AssignedTo;
 }
 
+export interface Group {
+  id: string;
+  courseId: string;
+  name: string;
+  leaderId: string;
+  memberIds: string[];
+}
+
 export type SubmissionApprovalStatus = 'approved' | 'pending_approval' | 'rejected';
+
+export interface Acknowledgement {
+  id: string;
+  assignmentId: string;
+  studentId?: string;
+  groupId?: string;
+  acknowledgedBy: string;
+  acknowledgedAt: string;
+  isLate: boolean;
+  approvalStatus: SubmissionApprovalStatus;
+  reviewedAt?: string;
+  submittedFileUrl?: string;
+}
 
 export interface SubmissionRecord {
   submittedAt: string;
