@@ -2,15 +2,17 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import { createAssignment, updateAssignment } from '../api';
-import type { Assignment, SubmissionType } from '../types';
+import type { Assignment, SubmissionType, User } from '../types';
 import { Modal } from './Modal';
 
 interface CourseAssignmentModalProps {
   isOpen: boolean;
   onClose: () => void;
   courseId: string;
+  roster: User[];
   editingAssignment: Assignment | null;
   hasAcknowledgements: boolean;
+  acknowledgedStudentIds: string[];
   onSaved: () => void;
 }
 
@@ -19,6 +21,7 @@ interface FormErrors {
   description?: string;
   deadline?: string;
   oneDriveLink?: string;
+  assignedTo?: string;
 }
 
 function toDateTimeLocalValue(isoString: string): string {
@@ -43,8 +46,10 @@ export function CourseAssignmentModal({
   isOpen,
   onClose,
   courseId,
+  roster,
   editingAssignment,
   hasAcknowledgements,
+  acknowledgedStudentIds,
   onSaved,
 }: CourseAssignmentModalProps) {
   const [title, setTitle] = useState('');
@@ -52,6 +57,8 @@ export function CourseAssignmentModal({
   const [deadline, setDeadline] = useState('');
   const [oneDriveLink, setOneDriveLink] = useState('');
   const [submissionType, setSubmissionType] = useState<SubmissionType>('individual');
+  const [assignMode, setAssignMode] = useState<'all' | 'selected'>('all');
+  const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSaving, setIsSaving] = useState(false);
 
@@ -67,15 +74,34 @@ export function CourseAssignmentModal({
       setDeadline(toDateTimeLocalValue(editingAssignment.deadline));
       setOneDriveLink(editingAssignment.oneDriveLink);
       setSubmissionType(editingAssignment.submissionType);
+      const target = editingAssignment.assignedTo ?? 'all';
+      if (target === 'all') {
+        setAssignMode('all');
+        setSelectedStudentIds([...acknowledgedStudentIds]);
+      } else {
+        setAssignMode('selected');
+        setSelectedStudentIds([...new Set([...target, ...acknowledgedStudentIds])]);
+      }
     } else {
       setTitle('');
       setDescription('');
       setDeadline(defaultFutureDeadline());
       setOneDriveLink('https://1drv.ms/f/');
       setSubmissionType('individual');
+      setAssignMode('all');
+      setSelectedStudentIds([]);
     }
     setErrors({});
-  }, [isOpen, editingAssignment]);
+  }, [isOpen, editingAssignment, acknowledgedStudentIds]);
+
+  const ackedSet = new Set(editingAssignment ? acknowledgedStudentIds : []);
+
+  const toggleStudent = (studentId: string) => {
+    if (ackedSet.has(studentId)) return;
+    setSelectedStudentIds((prev) =>
+      prev.includes(studentId) ? prev.filter((id) => id !== studentId) : [...prev, studentId]
+    );
+  };
 
   const validate = (): boolean => {
     const nextErrors: FormErrors = {};
@@ -107,6 +133,14 @@ export function CourseAssignmentModal({
       nextErrors.oneDriveLink = 'Enter a valid URL starting with http:// or https://.';
     }
 
+    if (
+      submissionType === 'individual' &&
+      assignMode === 'selected' &&
+      selectedStudentIds.length === 0
+    ) {
+      nextErrors.assignedTo = 'Select at least one student.';
+    }
+
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
@@ -116,8 +150,10 @@ export function CourseAssignmentModal({
     if (!validate()) return;
 
     const isoDeadline = new Date(deadline).toISOString();
-    setIsSaving(true);
+    const assignedTo =
+      submissionType === 'group' || assignMode === 'all' ? 'all' : selectedStudentIds;
 
+    setIsSaving(true);
     try {
       if (editingAssignment) {
         await updateAssignment(editingAssignment.id, {
@@ -126,6 +162,7 @@ export function CourseAssignmentModal({
           deadline: isoDeadline,
           oneDriveLink,
           submissionType,
+          assignedTo,
         });
         toast.success('Assignment updated.');
       } else {
@@ -136,6 +173,7 @@ export function CourseAssignmentModal({
           deadline: isoDeadline,
           oneDriveLink,
           submissionType,
+          assignedTo,
         });
         toast.success('Assignment created.');
       }
@@ -168,7 +206,7 @@ export function CourseAssignmentModal({
           type="button"
           onClick={onClose}
           aria-label="Close modal"
-          className="rounded-md p-1.5 text-[var(--text-secondary)] transition-colors hover:bg-[var(--background)] hover:text-[var(--text-primary)]"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--background)] hover:text-[var(--text-primary)]"
         >
           <X className="h-5 w-5" />
         </button>
@@ -260,7 +298,7 @@ export function CourseAssignmentModal({
           </legend>
           <div className="grid grid-cols-2 gap-2">
             <label
-              className={`flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
+              className={`flex min-h-10 items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
                 disableSubmissionType ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
               } ${
                 submissionType === 'individual'
@@ -280,7 +318,7 @@ export function CourseAssignmentModal({
             </label>
 
             <label
-              className={`flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
+              className={`flex min-h-10 items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
                 disableSubmissionType ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
               } ${
                 submissionType === 'group'
@@ -307,18 +345,107 @@ export function CourseAssignmentModal({
           )}
         </fieldset>
 
+        {submissionType === 'individual' && (
+          <fieldset>
+            <legend className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              Assign to
+            </legend>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <label
+                className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
+                  assignMode === 'all'
+                    ? 'border-[var(--primary)] bg-[var(--soft-blue)]/40 text-[var(--text-primary)]'
+                    : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)]'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="assignMode"
+                  value="all"
+                  checked={assignMode === 'all'}
+                  onChange={() => setAssignMode('all')}
+                  className="accent-[var(--primary)]"
+                />
+                All enrolled students ({roster.length})
+              </label>
+
+              <label
+                className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
+                  assignMode === 'selected'
+                    ? 'border-[var(--primary)] bg-[var(--soft-blue)]/40 text-[var(--text-primary)]'
+                    : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)]'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="assignMode"
+                  value="selected"
+                  checked={assignMode === 'selected'}
+                  onChange={() => setAssignMode('selected')}
+                  className="accent-[var(--primary)]"
+                />
+                Selected students
+              </label>
+            </div>
+
+            {assignMode === 'selected' && (
+              <div className="mt-3 max-h-44 space-y-1 overflow-y-auto rounded-md border border-[var(--border)] bg-[var(--background)] p-2.5">
+                {roster.length === 0 ? (
+                  <p className="px-2 py-1 text-xs text-[var(--text-secondary)]">
+                    No students enrolled in this course yet.
+                  </p>
+                ) : (
+                  roster.map((student) => {
+                    const locked = ackedSet.has(student.id);
+                    const checked = locked || selectedStudentIds.includes(student.id);
+                    return (
+                      <label
+                        key={student.id}
+                        className={`flex min-h-10 items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs ${
+                          locked
+                            ? 'cursor-not-allowed opacity-75'
+                            : 'cursor-pointer hover:bg-[var(--surface)]'
+                        }`}
+                      >
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            disabled={locked}
+                            onChange={() => toggleStudent(student.id)}
+                            className="h-4 w-4 shrink-0 rounded border-[var(--border)] accent-[var(--primary)]"
+                          />
+                          <span className="truncate font-medium text-[var(--text-primary)]">
+                            {student.name}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-[11px] text-[var(--text-secondary)]">
+                          {locked ? 'Already acknowledged' : student.department}
+                        </span>
+                      </label>
+                    );
+                  })
+                )}
+              </div>
+            )}
+            {errors.assignedTo && (
+              <p className="mt-1 text-xs text-[var(--danger)]">{errors.assignedTo}</p>
+            )}
+          </fieldset>
+        )}
+
         <div className="flex flex-col-reverse gap-2 border-t border-[var(--border)] pt-4 sm:flex-row sm:justify-end">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--background)]"
+            className="min-h-10 rounded-md border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--background)]"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={isSaving}
-            className="rounded-md bg-[var(--primary)] px-4 py-2 text-sm font-medium text-[var(--text-light)] transition-colors hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+            className="min-h-10 rounded-md bg-[var(--primary)] px-4 py-2 text-sm font-medium text-[var(--text-light)] transition-colors hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSaving
               ? 'Saving...'

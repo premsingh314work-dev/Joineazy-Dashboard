@@ -222,8 +222,13 @@ export function ProfessorCoursePage() {
               {filteredAssignments.map((assignment) => {
                 const overdue = isAssignmentOverdue(assignment.deadline);
                 const acks = acknowledgementsByAssignment[assignment.id] ?? [];
+                const assignedTo = assignment.assignedTo ?? 'all';
+                const assignedRoster =
+                  assignedTo === 'all'
+                    ? roster
+                    : roster.filter((student) => assignedTo.includes(student.id));
                 const expectedCount =
-                  assignment.submissionType === 'group' ? groups.length : roster.length;
+                  assignment.submissionType === 'group' ? groups.length : assignedRoster.length;
                 const approvedCount =
                   assignment.submissionType === 'group'
                     ? groups.filter((group) =>
@@ -231,7 +236,7 @@ export function ProfessorCoursePage() {
                           (ack) => ack.groupId === group.id && ack.approvalStatus === 'approved'
                         )
                       ).length
-                    : roster.filter((student) =>
+                    : assignedRoster.filter((student) =>
                         acks.some(
                           (ack) => ack.studentId === student.id && ack.approvalStatus === 'approved'
                         )
@@ -312,11 +317,19 @@ export function ProfessorCoursePage() {
             isOpen={isModalOpen}
             onClose={() => setIsModalOpen(false)}
             courseId={course.id}
+            roster={roster}
             editingAssignment={editingAssignment}
             hasAcknowledgements={
               editingAssignment
                 ? (acknowledgementsByAssignment[editingAssignment.id]?.length ?? 0) > 0
                 : false
+            }
+            acknowledgedStudentIds={
+              editingAssignment
+                ? (acknowledgementsByAssignment[editingAssignment.id] ?? [])
+                    .map((ack) => ack.studentId)
+                    .filter((id): id is string => Boolean(id))
+                : []
             }
             onSaved={reload}
           />

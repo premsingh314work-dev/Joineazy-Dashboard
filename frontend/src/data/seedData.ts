@@ -127,7 +127,7 @@ export const SEED_ASSIGNMENTS: Assignment[] = [
     oneDriveLink: 'https://1drv.ms/f/s!react-architecture-demo',
     submissionType: 'individual',
     createdBy: 'admin-1',
-    assignedTo: ['student-1', 'student-2', 'student-3', 'student-4'],
+    assignedTo: 'all',
     createdAt: offsetIso(-7, 9, 0),
   },
   {
@@ -140,7 +140,7 @@ export const SEED_ASSIGNMENTS: Assignment[] = [
     oneDriveLink: 'https://1drv.ms/f/s!rest-openapi-demo',
     submissionType: 'individual',
     createdBy: 'admin-1',
-    assignedTo: ['student-1', 'student-2', 'student-3', 'student-4'],
+    assignedTo: 'all',
     createdAt: offsetIso(-14, 10, 0),
   },
   {
@@ -153,7 +153,7 @@ export const SEED_ASSIGNMENTS: Assignment[] = [
     oneDriveLink: 'https://1drv.ms/f/s!campus-event-planner',
     submissionType: 'group',
     createdBy: 'admin-1',
-    assignedTo: ['student-1', 'student-2', 'student-3', 'student-4'],
+    assignedTo: 'all',
     createdAt: offsetIso(-3, 11, 0),
   },
   {
@@ -166,7 +166,7 @@ export const SEED_ASSIGNMENTS: Assignment[] = [
     oneDriveLink: 'https://1drv.ms/f/s!raft-paxos-study',
     submissionType: 'individual',
     createdBy: 'admin-1',
-    assignedTo: ['student-1', 'student-2', 'student-5'],
+    assignedTo: 'all',
     createdAt: offsetIso(-4, 14, 0),
   },
   {
@@ -179,7 +179,7 @@ export const SEED_ASSIGNMENTS: Assignment[] = [
     oneDriveLink: 'https://1drv.ms/f/s!kv-store-demo',
     submissionType: 'group',
     createdBy: 'admin-1',
-    assignedTo: ['student-1', 'student-2', 'student-5'],
+    assignedTo: 'all',
     createdAt: offsetIso(-10, 9, 0),
   },
   {
@@ -192,7 +192,7 @@ export const SEED_ASSIGNMENTS: Assignment[] = [
     oneDriveLink: 'https://1drv.ms/f/s!eda-mobility-demo',
     submissionType: 'individual',
     createdBy: 'admin-2',
-    assignedTo: ['student-3', 'student-4', 'student-5'],
+    assignedTo: 'all',
     createdAt: offsetIso(-6, 10, 0),
   },
   {
@@ -205,7 +205,7 @@ export const SEED_ASSIGNMENTS: Assignment[] = [
     oneDriveLink: 'https://1drv.ms/f/s!model-eval-group',
     submissionType: 'group',
     createdBy: 'admin-2',
-    assignedTo: ['student-3', 'student-4', 'student-5'],
+    assignedTo: 'all',
     createdAt: offsetIso(-2, 15, 0),
   },
 ];

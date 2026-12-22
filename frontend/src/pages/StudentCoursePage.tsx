@@ -191,16 +191,25 @@ export function StudentCoursePage() {
     el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const approvedCount = useMemo(() => {
+  const visibleAssignments = useMemo(() => {
+    if (!user) return [];
     const assignments = data?.assignments ?? [];
-    return assignments.filter((a) => findAcknowledgement(a)?.approvalStatus === 'approved').length;
-  }, [data?.assignments, findAcknowledgement]);
+    return assignments.filter((assignment) => {
+      if (assignment.submissionType === 'group') return true;
+      const target = assignment.assignedTo ?? 'all';
+      return target === 'all' || target.includes(user.id);
+    });
+  }, [user, data?.assignments]);
+
+  const approvedCount = useMemo(() => {
+    return visibleAssignments.filter((a) => findAcknowledgement(a)?.approvalStatus === 'approved')
+      .length;
+  }, [visibleAssignments, findAcknowledgement]);
 
   const filteredAssignments = useMemo(() => {
-    const assignments = data?.assignments ?? [];
     const query = searchQuery.trim().toLowerCase();
 
-    return assignments
+    return visibleAssignments
       .filter((assignment) => {
         const ack = findAcknowledgement(assignment);
         if (filter !== 'all' && getAssignmentCategory(assignment, ack) !== filter) {
@@ -216,7 +225,7 @@ export function StudentCoursePage() {
         const timeB = new Date(b.deadline).getTime();
         return sortOrder === 'due-asc' ? timeA - timeB : timeB - timeA;
       });
-  }, [data?.assignments, findAcknowledgement, filter, searchQuery, sortOrder]);
+  }, [visibleAssignments, findAcknowledgement, filter, searchQuery, sortOrder]);
 
   const handleConfirmSubmit = async (assignmentId: string, submittedFileUrl?: string) => {
     if (!user) return;
@@ -245,7 +254,7 @@ export function StudentCoursePage() {
   }
 
   const course = data?.course;
-  const totalAssignments = data?.assignments.length ?? 0;
+  const totalAssignments = visibleAssignments.length;
 
   return (
     <div className="space-y-6">

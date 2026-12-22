@@ -41,13 +41,18 @@ export function StudentCoursesDashboard() {
         ]);
 
         const studentGroup = groups.find((g) => g.memberIds.includes(user.id)) ?? null;
+        const visibleAssignments = assignments.filter((assignment) => {
+          if (assignment.submissionType === 'group') return true;
+          const target = assignment.assignedTo ?? 'all';
+          return target === 'all' || target.includes(user.id);
+        });
         const ackLists = await Promise.all(
-          assignments.map((a) => getAcknowledgementsForAssignment(a.id))
+          visibleAssignments.map((a) => getAcknowledgementsForAssignment(a.id))
         );
 
         let completedCount = 0;
         let overdueCount = 0;
-        assignments.forEach((assignment, index) => {
+        visibleAssignments.forEach((assignment, index) => {
           const acks = ackLists[index] ?? [];
           const ack =
             assignment.submissionType === 'group'
@@ -66,7 +71,7 @@ export function StudentCoursesDashboard() {
           }
         });
 
-        const upcoming = assignments
+        const upcoming = visibleAssignments
           .filter((a) => new Date(a.deadline).getTime() > now)
           .sort((a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime());
 
@@ -75,7 +80,7 @@ export function StudentCoursesDashboard() {
         return {
           course,
           professorName: professor?.name ?? 'Professor',
-          assignmentCount: assignments.length,
+          assignmentCount: visibleAssignments.length,
           completedCount,
           overdueCount,
           nextDeadline: upcoming[0]?.deadline ?? null,

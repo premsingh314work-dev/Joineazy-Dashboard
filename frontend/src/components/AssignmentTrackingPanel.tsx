@@ -53,14 +53,20 @@ export function AssignmentTrackingPanel({
   const [reviewingId, setReviewingId] = useState<string | null>(null);
 
   const isGroup = assignment.submissionType === 'group';
-  const totalCount = isGroup ? groups.length : roster.length;
+  const assignedTo = assignment.assignedTo ?? 'all';
+  const assignedRoster = isGroup
+    ? roster
+    : assignedTo === 'all'
+      ? roster
+      : roster.filter((student) => assignedTo.includes(student.id));
+  const totalCount = isGroup ? groups.length : assignedRoster.length;
   const approvedCount = isGroup
     ? groups.filter((group) =>
         acknowledgements.some(
           (ack) => ack.groupId === group.id && ack.approvalStatus === 'approved'
         )
       ).length
-    : roster.filter((student) =>
+    : assignedRoster.filter((student) =>
         acknowledgements.some(
           (ack) => ack.studentId === student.id && ack.approvalStatus === 'approved'
         )
@@ -112,13 +118,13 @@ export function AssignmentTrackingPanel({
       {expanded && (
         <div className="mt-4 space-y-3">
           {!isGroup ? (
-            roster.length === 0 ? (
+            assignedRoster.length === 0 ? (
               <p className="text-xs text-[var(--text-secondary)]">
-                No students enrolled in this course.
+                No students assigned to this assignment.
               </p>
             ) : (
               <div className="grid gap-2 sm:grid-cols-2">
-                {roster.map((student) => {
+                {assignedRoster.map((student) => {
                   const ack = acknowledgements.find((item) => item.studentId === student.id);
                   const badge = getStatusBadge(ack);
                   const isBusy = reviewingId === ack?.id;
