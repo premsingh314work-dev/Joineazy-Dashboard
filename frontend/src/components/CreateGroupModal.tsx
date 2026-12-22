@@ -8,7 +8,8 @@ interface CreateGroupModalProps {
   isOpen: boolean;
   onClose: () => void;
   courseId: string;
-  leaderId: string;
+  scope?: 'course' | 'assignment';
+  assignmentId?: string;
   onCreated: () => void;
 }
 
@@ -16,7 +17,8 @@ export function CreateGroupModal({
   isOpen,
   onClose,
   courseId,
-  leaderId,
+  scope = 'course',
+  assignmentId,
   onCreated,
 }: CreateGroupModalProps) {
   const [name, setName] = useState('');
@@ -39,7 +41,7 @@ export function CreateGroupModal({
 
     setIsCreating(true);
     try {
-      await createGroup(courseId, trimmed, leaderId);
+      await createGroup(courseId, trimmed, { scope, assignmentId });
       toast.success('Group created.');
       onCreated();
       onClose();
@@ -57,7 +59,7 @@ export function CreateGroupModal({
           id="create-group-modal-title"
           className="text-base font-semibold text-[var(--text-primary)]"
         >
-          Create a group
+          {scope === 'assignment' ? 'Create assignment-only group' : 'Create a reusable group'}
         </h2>
         <button
           type="button"

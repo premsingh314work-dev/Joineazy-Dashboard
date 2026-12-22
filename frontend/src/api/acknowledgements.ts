@@ -5,6 +5,7 @@ import {
   STORAGE_KEYS,
 } from '../data/seedData';
 import type { Acknowledgement, Assignment, Group } from '../types';
+import { getResolvedGroup } from '../utils/groups';
 import { delay, readCollection, requireSession, writeCollection } from './db';
 
 export async function getAcknowledgementsForAssignment(
@@ -45,9 +46,7 @@ export async function acknowledge(
 
   if (assignment.submissionType === 'group') {
     const groups = readCollection<Group[]>(STORAGE_KEYS.groups, SEED_GROUPS);
-    const studentGroup = groups.find(
-      (g) => g.courseId === assignment.courseId && g.memberIds.includes(studentId)
-    );
+    const studentGroup = getResolvedGroup(groups, studentId, assignment.courseId, assignmentId);
 
     if (!studentGroup) {
       throw new Error('You are not part of any group. Create or join one to submit this assignment.');

@@ -21,7 +21,14 @@ export {
   updateAssignment,
   type CreateAssignmentInput,
 } from './assignments';
-export { getGroupsByCourse, createGroup, joinGroup } from './groups';
+export {
+  getGroupsByCourse,
+  createGroup,
+  joinGroup,
+  leaveGroup,
+  deleteGroup,
+  type CreateGroupOptions,
+} from './groups';
 export {
   getAcknowledgementsForAssignment,
   acknowledge,
