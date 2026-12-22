@@ -18,7 +18,6 @@ import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { useAsyncData } from '../hooks/useAsyncData';
 import type { Acknowledgement, Assignment, Course, Group, User } from '../types';
-import { getAssignmentGroupsWithEffectiveMembers } from '../utils/groups';
 
 type CourseAssignmentFilter = 'all' | 'active' | 'overdue';
 type SortOrder = 'due-asc' | 'due-desc';
@@ -228,17 +227,11 @@ export function ProfessorCoursePage() {
                   assignedTo === 'all'
                     ? roster
                     : roster.filter((student) => assignedTo.includes(student.id));
-                const effectiveGroups =
-                  assignment.submissionType === 'group'
-                    ? getAssignmentGroupsWithEffectiveMembers(groups, course.id, assignment.id)
-                    : [];
                 const expectedCount =
-                  assignment.submissionType === 'group'
-                    ? effectiveGroups.length
-                    : assignedRoster.length;
+                  assignment.submissionType === 'group' ? groups.length : assignedRoster.length;
                 const approvedCount =
                   assignment.submissionType === 'group'
-                    ? effectiveGroups.filter(({ group }) =>
+                    ? groups.filter((group) =>
                         acks.some(
                           (ack) => ack.groupId === group.id && ack.approvalStatus === 'approved'
                         )

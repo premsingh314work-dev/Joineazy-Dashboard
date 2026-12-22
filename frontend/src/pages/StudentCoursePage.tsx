@@ -14,7 +14,6 @@ import {
 import { formatDateTimeDDMMYYYY, isAssignmentOverdue } from '../components/AssignmentCard';
 import { CourseGroupsSection } from '../components/CourseGroupsSection';
 import { ErrorBanner } from '../components/ErrorBanner';
-import { GroupChoiceModal } from '../components/GroupChoiceModal';
 import { ListToolbar, type FilterOption } from '../components/ListToolbar';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { ProgressBar } from '../components/ProgressBar';
@@ -23,7 +22,6 @@ import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { useAsyncData } from '../hooks/useAsyncData';
 import type { Acknowledgement, Assignment, Course, Group, User } from '../types';
-import { getResolvedGroup } from '../utils/groups';
 
 type StudentAssignmentFilter =
   | 'all'
@@ -109,7 +107,6 @@ export function StudentCoursePage() {
   const [pendingSubmitAssignment, setPendingSubmitAssignment] = useState<Assignment | null>(null);
   const [isSubmittingId, setIsSubmittingId] = useState<string | null>(null);
   const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
-  const [groupChoiceAssignment, setGroupChoiceAssignment] = useState<Assignment | null>(null);
 
   const fetchCourseData = useCallback(async (): Promise<StudentCourseData> => {
     if (!user || !courseId) {
@@ -166,18 +163,15 @@ export function StudentCoursePage() {
     dataVersion,
   ]);
 
+  const myGroup = useMemo(() => {
+    if (!user) return null;
+    return (data?.groups ?? []).find((group) => group.memberIds.includes(user.id)) ?? null;
+  }, [user, data?.groups]);
+
   const getUserName = useCallback(
     (userId: string) =>
       (data?.roster ?? []).find((student) => student.id === userId)?.name ?? 'Group leader',
     [data?.roster]
-  );
-
-  const getResolvedGroupForAssignment = useCallback(
-    (assignment: Assignment): Group | null => {
-      if (!user || !courseId) return null;
-      return getResolvedGroup(data?.groups ?? [], user.id, courseId, assignment.id);
-    },
-    [user, courseId, data?.groups]
   );
 
   const findAcknowledgement = useCallback(
@@ -185,13 +179,17 @@ export function StudentCoursePage() {
       if (!user) return undefined;
       const acks = data?.acknowledgementsByAssignment[assignment.id] ?? [];
       if (assignment.submissionType === 'group') {
-        const resolved = getResolvedGroupForAssignment(assignment);
-        return resolved ? acks.find((ack) => ack.groupId === resolved.id) : undefined;
+        return myGroup ? acks.find((ack) => ack.groupId === myGroup.id) : undefined;
       }
       return acks.find((ack) => ack.studentId === user.id);
     },
-    [user, data?.acknowledgementsByAssignment, getResolvedGroupForAssignment]
+    [user, myGroup, data?.acknowledgementsByAssignment]
   );
+
+  const scrollToGroupsSection = () => {
+    const el = document.getElementById('course-groups-section');
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const visibleAssignments = useMemo(() => {
     if (!user) return [];
@@ -338,10 +336,6 @@ export function StudentCoursePage() {
             <div className="space-y-4">
               {filteredAssignments.map((assignment) => {
                 const ack = findAcknowledgement(assignment);
-                const resolvedGroup =
-                  assignment.submissionType === 'group'
-                    ? getResolvedGroupForAssignment(assignment)
-                    : null;
                 const overdue = isAssignmentOverdue(assignment.deadline);
                 const isOverdueUnsubmitted = !ack && overdue;
                 const badge = getStatusBadge(assignment, ack);
@@ -393,29 +387,6 @@ export function StudentCoursePage() {
                             OneDrive folder
                           </a>
                         </div>
-
-                        {assignment.submissionType === 'group' && resolvedGroup && (
-                          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
-                            <span className="font-medium text-[var(--text-primary)]">
-                              Group: {resolvedGroup.name}
-                            </span>
-                            <span className="rounded bg-[var(--background)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                              {resolvedGroup.scope === 'assignment'
-                                ? 'This assignment only'
-                                : 'Reusable group'}
-                            </span>
-                            <span>Leader: {getUserName(resolvedGroup.leaderId)}</span>
-                            {resolvedGroup.scope === 'course' && !ack && (
-                              <button
-                                type="button"
-                                onClick={() => setGroupChoiceAssignment(assignment)}
-                                className="font-medium text-[var(--secondary)] underline hover:text-[var(--primary)]"
-                              >
-                                Use a different group for this assignment
-                              </button>
-                            )}
-                          </div>
-                        )}
                       </div>
 
                       <div className="shrink-0 sm:max-w-xs sm:text-right">
@@ -442,7 +413,7 @@ export function StudentCoursePage() {
                             )}
                           </div>
                         ) : assignment.submissionType === 'group' ? (
-                          !resolvedGroup ? (
+                          !myGroup ? (
                             <div className="space-y-2 rounded-md border border-[var(--border)] bg-[var(--background)] p-3 text-left text-xs text-[var(--text-secondary)]">
                               <p>
                                 You are not part of any group. Create or join one to submit this
@@ -450,13 +421,13 @@ export function StudentCoursePage() {
                               </p>
                               <button
                                 type="button"
-                                onClick={() => setGroupChoiceAssignment(assignment)}
+                                onClick={scrollToGroupsSection}
                                 className="inline-flex min-h-10 items-center justify-center rounded-md bg-[var(--primary)] px-3 py-2 text-xs font-medium text-[var(--text-light)] transition-colors hover:bg-[var(--primary-hover)]"
                               >
                                 Create or join a group
                               </button>
                             </div>
-                          ) : resolvedGroup.leaderId === user?.id ? (
+                          ) : myGroup.leaderId === user?.id ? (
                             <button
                               type="button"
                               disabled={isSubmittingId === assignment.id}
@@ -467,7 +438,7 @@ export function StudentCoursePage() {
                             </button>
                           ) : (
                             <p className="rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs text-[var(--text-secondary)]">
-                              Only the group leader ({getUserName(resolvedGroup.leaderId)}) can
+                              Only the group leader ({getUserName(myGroup.leaderId)}) can
                               acknowledge this assignment.
                             </p>
                           )
@@ -476,7 +447,7 @@ export function StudentCoursePage() {
                             type="button"
                             disabled={isSubmittingId === assignment.id}
                             onClick={() => setPendingSubmitAssignment(assignment)}
-                            className="inline-flex min-h-10 w-full items-center justify-center rounded-md bg-[var(--primary)] px-4 py-2 text-xs font-medium text-[var(--text-light)] transition-colors hover:bg-[var(--primary-hover)] disabled:opacity-60 sm:w-auto"
+                            className="inline-flex w-full items-center justify-center rounded-md bg-[var(--primary)] px-4 py-2 text-xs font-medium text-[var(--text-light)] transition-colors hover:bg-[var(--primary-hover)] disabled:opacity-60 sm:w-auto"
                           >
                             Yes, I have submitted
                           </button>
@@ -494,18 +465,6 @@ export function StudentCoursePage() {
             onClose={() => setPendingSubmitAssignment(null)}
             onConfirm={handleConfirmSubmit}
           />
-
-          {user && (
-            <GroupChoiceModal
-              assignment={groupChoiceAssignment}
-              courseId={course.id}
-              currentUserId={user.id}
-              groups={data?.groups ?? []}
-              roster={data?.roster ?? []}
-              onClose={() => setGroupChoiceAssignment(null)}
-              onUpdated={reload}
-            />
-          )}
 
           {user && (
             <CourseGroupsSection
