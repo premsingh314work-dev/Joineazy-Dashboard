@@ -6,9 +6,12 @@ import {
   acknowledge,
   getAcknowledgementsForAssignment,
   getAssignmentsByCourse,
+  getCourseRoster,
   getCoursesForUser,
+  getGroupsByCourse,
 } from '../api';
 import { formatDateTimeDDMMYYYY, isAssignmentOverdue } from '../components/AssignmentCard';
+import { CourseGroupsSection } from '../components/CourseGroupsSection';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { ListToolbar, type FilterOption } from '../components/ListToolbar';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
@@ -16,7 +19,7 @@ import { ProgressBar } from '../components/ProgressBar';
 import { SubmissionConfirmModal } from '../components/SubmissionConfirmModal';
 import { useAuth } from '../context/AuthContext';
 import { useAsyncData } from '../hooks/useAsyncData';
-import type { Acknowledgement, Assignment, Course } from '../types';
+import type { Acknowledgement, Assignment, Course, Group, User } from '../types';
 
 type StudentAssignmentFilter =
   | 'all'
@@ -85,6 +88,8 @@ function getStatusBadge(
 interface StudentCourseData {
   course: Course | null;
   assignments: Assignment[];
+  groups: Group[];
+  roster: User[];
   acknowledgementsByAssignment: Record<string, Acknowledgement[]>;
 }
 
@@ -97,18 +102,36 @@ export function StudentCoursePage() {
   const [sortOrder, setSortOrder] = useState<SortOrder>('due-asc');
   const [pendingSubmitAssignment, setPendingSubmitAssignment] = useState<Assignment | null>(null);
   const [isSubmittingId, setIsSubmittingId] = useState<string | null>(null);
+  const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
 
   const fetchCourseData = useCallback(async (): Promise<StudentCourseData> => {
     if (!user || !courseId) {
-      return { course: null, assignments: [], acknowledgementsByAssignment: {} };
+      return {
+        course: null,
+        assignments: [],
+        groups: [],
+        roster: [],
+        acknowledgementsByAssignment: {},
+      };
     }
     const courses = await getCoursesForUser(user.id);
     const course = courses.find((c) => c.id === courseId && c.studentIds.includes(user.id)) ?? null;
     if (!course) {
-      return { course: null, assignments: [], acknowledgementsByAssignment: {} };
+      return {
+        course: null,
+        assignments: [],
+        groups: [],
+        roster: [],
+        acknowledgementsByAssignment: {},
+      };
     }
 
-    const assignments = await getAssignmentsByCourse(course.id);
+    const [assignments, groups, roster] = await Promise.all([
+      getAssignmentsByCourse(course.id),
+      getGroupsByCourse(course.id),
+      getCourseRoster(course.id),
+    ]);
+
     const ackEntries = await Promise.all(
       assignments.map(async (assignment) => {
         const acks = await getAcknowledgementsForAssignment(assignment.id);
@@ -119,6 +142,8 @@ export function StudentCoursePage() {
     return {
       course,
       assignments,
+      groups,
+      roster,
       acknowledgementsByAssignment: Object.fromEntries(ackEntries),
     };
   }, [user, courseId]);
@@ -350,6 +375,19 @@ export function StudentCoursePage() {
             onClose={() => setPendingSubmitAssignment(null)}
             onConfirm={handleConfirmSubmit}
           />
+
+          {user && (
+            <CourseGroupsSection
+              courseId={course.id}
+              currentUserId={user.id}
+              groups={data?.groups ?? []}
+              roster={data?.roster ?? []}
+              onGroupUpdated={reload}
+              isCreateModalOpen={isCreateGroupOpen}
+              onOpenCreateModal={() => setIsCreateGroupOpen(true)}
+              onCloseCreateModal={() => setIsCreateGroupOpen(false)}
+            />
+          )}
         </>
       )}
     </div>
