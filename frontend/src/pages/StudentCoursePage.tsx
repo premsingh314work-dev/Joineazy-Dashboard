@@ -11,7 +11,7 @@ import {
   getGroupsByCourse,
   getUsers,
 } from '../api';
-import { formatDateTimeDDMMYYYY, isAssignmentOverdue } from '../components/AssignmentCard';
+import { formatDateTimeDDMMYYYY, isAssignmentOverdue } from '../utils/dates';
 import { CourseGroupsSection } from '../components/CourseGroupsSection';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { ListToolbar, type FilterOption } from '../components/ListToolbar';

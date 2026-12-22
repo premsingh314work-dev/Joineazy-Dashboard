@@ -10,7 +10,7 @@ import {
   getGroupsByCourse,
   reviewAcknowledgement,
 } from '../api';
-import { formatDateTimeDDMMYYYY, isAssignmentOverdue } from '../components/AssignmentCard';
+import { formatDateTimeDDMMYYYY, isAssignmentOverdue } from '../utils/dates';
 import { AssignmentStatusDial, type DialSegment } from '../components/AssignmentStatusDial';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';

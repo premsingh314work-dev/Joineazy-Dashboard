@@ -3,7 +3,7 @@ import { Check, ChevronDown, ChevronUp, ExternalLink, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { reviewAcknowledgement } from '../api';
 import type { Acknowledgement, Assignment, Group, User } from '../types';
-import { formatDateTimeDDMMYYYY } from './AssignmentCard';
+import { formatDateTimeDDMMYYYY } from '../utils/dates';
 import { ProgressBar } from './ProgressBar';
 
 interface AssignmentTrackingPanelProps {

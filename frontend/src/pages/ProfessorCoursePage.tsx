@@ -8,7 +8,7 @@ import {
   getCoursesForUser,
   getGroupsByCourse,
 } from '../api';
-import { formatDateTimeDDMMYYYY, isAssignmentOverdue } from '../components/AssignmentCard';
+import { formatDateTimeDDMMYYYY, isAssignmentOverdue } from '../utils/dates';
 import { AssignmentTrackingPanel } from '../components/AssignmentTrackingPanel';
 import { CourseAssignmentModal } from '../components/CourseAssignmentModal';
 import { ErrorBanner } from '../components/ErrorBanner';

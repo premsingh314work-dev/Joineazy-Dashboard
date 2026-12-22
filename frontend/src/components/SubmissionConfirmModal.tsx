@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ExternalLink, Link2, X } from 'lucide-react';
 import type { Assignment } from '../types';
-import { isAssignmentOverdue } from './AssignmentCard';
+import { isAssignmentOverdue } from '../utils/dates';
 import { Modal } from './Modal';
 
 interface SubmissionConfirmModalProps {
