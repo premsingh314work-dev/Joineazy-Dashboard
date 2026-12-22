@@ -9,6 +9,7 @@ import {
   getCourseRoster,
   getCoursesForUser,
   getGroupsByCourse,
+  getUsers,
 } from '../api';
 import { formatDateTimeDDMMYYYY, isAssignmentOverdue } from '../components/AssignmentCard';
 import { CourseGroupsSection } from '../components/CourseGroupsSection';
@@ -88,6 +89,7 @@ function getStatusBadge(
 
 interface StudentCourseData {
   course: Course | null;
+  professorName: string;
   assignments: Assignment[];
   groups: Group[];
   roster: User[];
@@ -110,6 +112,7 @@ export function StudentCoursePage() {
     if (!user || !courseId) {
       return {
         course: null,
+        professorName: 'Professor',
         assignments: [],
         groups: [],
         roster: [],
@@ -121,6 +124,7 @@ export function StudentCoursePage() {
     if (!course) {
       return {
         course: null,
+        professorName: 'Professor',
         assignments: [],
         groups: [],
         roster: [],
@@ -128,11 +132,13 @@ export function StudentCoursePage() {
       };
     }
 
-    const [assignments, groups, roster] = await Promise.all([
+    const [assignments, groups, roster, users] = await Promise.all([
       getAssignmentsByCourse(course.id),
       getGroupsByCourse(course.id),
       getCourseRoster(course.id),
+      getUsers(),
     ]);
+    const professor = users.find((u) => u.id === course.professorId);
 
     const ackEntries = await Promise.all(
       assignments.map(async (assignment) => {
@@ -143,6 +149,7 @@ export function StudentCoursePage() {
 
     return {
       course,
+      professorName: professor?.name ?? 'Professor',
       assignments,
       groups,
       roster,
@@ -263,6 +270,9 @@ export function StudentCoursePage() {
                 <h1 className="mt-1.5 text-2xl font-semibold text-[var(--text-primary)] sm:text-3xl">
                   {course.name}
                 </h1>
+                <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                  Professor: {data?.professorName ?? 'Professor'}
+                </p>
               </div>
               <span className="text-sm font-medium text-[var(--text-primary)]">
                 {approvedCount} of {totalAssignments} submitted

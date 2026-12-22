@@ -148,7 +148,9 @@ export function StudentCoursesDashboard() {
                 <h2 className="mt-2 truncate text-base font-semibold text-[var(--text-primary)]">
                   {course.name}
                 </h2>
-                <p className="mt-1 text-xs text-[var(--text-secondary)]">{professorName}</p>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                  Professor: {professorName}
+                </p>
 
                 <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--border)] pt-3 text-xs text-[var(--text-secondary)]">
                   <span>
