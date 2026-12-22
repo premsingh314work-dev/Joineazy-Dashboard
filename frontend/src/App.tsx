@@ -4,7 +4,7 @@ import { Toaster } from 'sonner';
 import { LoadingSkeleton } from './components/LoadingSkeleton';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
-import { AppProvider } from './context/AppContext';
+import { AppProvider, useApp } from './context/AppContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Login } from './pages/Login';
 import { ProfessorCoursePage } from './pages/ProfessorCoursePage';
@@ -132,13 +132,18 @@ function AppLayout() {
   );
 }
 
+function ThemedToaster() {
+  const { darkMode } = useApp();
+  return <Toaster position="top-right" richColors theme={darkMode ? 'dark' : 'light'} />;
+}
+
 export function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
         <AppProvider>
           <AppLayout />
-          <Toaster position="top-right" richColors />
+          <ThemedToaster />
         </AppProvider>
       </AuthProvider>
     </BrowserRouter>
