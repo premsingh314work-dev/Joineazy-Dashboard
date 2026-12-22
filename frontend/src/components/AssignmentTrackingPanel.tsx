@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronUp, ExternalLink, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { reviewAcknowledgement } from '../api';
 import type { Acknowledgement, Assignment, Group, User } from '../types';
+import { getAssignmentGroupsWithEffectiveMembers } from '../utils/groups';
 import { formatDateTimeDDMMYYYY } from './AssignmentCard';
 import { ProgressBar } from './ProgressBar';
 
@@ -59,9 +60,12 @@ export function AssignmentTrackingPanel({
     : assignedTo === 'all'
       ? roster
       : roster.filter((student) => assignedTo.includes(student.id));
-  const totalCount = isGroup ? groups.length : assignedRoster.length;
+  const effectiveGroups = isGroup
+    ? getAssignmentGroupsWithEffectiveMembers(groups, assignment.courseId, assignment.id)
+    : [];
+  const totalCount = isGroup ? effectiveGroups.length : assignedRoster.length;
   const approvedCount = isGroup
-    ? groups.filter((group) =>
+    ? effectiveGroups.filter(({ group }) =>
         acknowledgements.some(
           (ack) => ack.groupId === group.id && ack.approvalStatus === 'approved'
         )
@@ -76,8 +80,11 @@ export function AssignmentTrackingPanel({
     ? `${approvedCount} of ${totalCount} group${totalCount === 1 ? '' : 's'} submitted`
     : `${approvedCount} of ${totalCount} student${totalCount === 1 ? '' : 's'} submitted`;
 
+  const groupedStudentIds = new Set(
+    effectiveGroups.flatMap(({ effectiveMemberIds }) => effectiveMemberIds)
+  );
   const ungroupedStudents = isGroup
-    ? roster.filter((student) => !groups.some((group) => group.memberIds.includes(student.id)))
+    ? roster.filter((student) => !groupedStudentIds.has(student.id))
     : [];
 
   const handleReview = async (ackId: string, decision: 'approved' | 'rejected') => {
@@ -191,13 +198,13 @@ export function AssignmentTrackingPanel({
             )
           ) : (
             <div className="space-y-4">
-              {groups.length === 0 ? (
+              {effectiveGroups.length === 0 ? (
                 <p className="text-xs text-[var(--text-secondary)]">
-                  No groups created in this course yet.
+                  No groups apply to this assignment yet.
                 </p>
               ) : (
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {groups.map((group) => {
+                  {effectiveGroups.map(({ group, effectiveMemberIds }) => {
                     const ack = acknowledgements.find((item) => item.groupId === group.id);
                     const badge = getStatusBadge(ack);
                     const isBusy = reviewingId === ack?.id;
@@ -209,14 +216,21 @@ export function AssignmentTrackingPanel({
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="truncate font-semibold text-[var(--text-primary)]">
-                              {group.name}
-                            </p>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="truncate font-semibold text-[var(--text-primary)]">
+                                {group.name}
+                              </p>
+                              <span className="rounded bg-[var(--soft-blue)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--primary)]">
+                                {group.scope === 'assignment'
+                                  ? 'This assignment only'
+                                  : 'Reusable group'}
+                              </span>
+                            </div>
                             <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
                               Leader: {getUserName(group.leaderId)}
                             </p>
                             <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
-                              Members: {group.memberIds.map(getUserName).join(', ')}
+                              Members: {effectiveMemberIds.map(getUserName).join(', ')}
                             </p>
                           </div>
                           <span

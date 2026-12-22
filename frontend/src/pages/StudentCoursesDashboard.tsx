@@ -14,6 +14,7 @@ import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { useAsyncData } from '../hooks/useAsyncData';
 import type { Course } from '../types';
+import { getResolvedGroup } from '../utils/groups';
 
 interface StudentCourseSummary {
   course: Course;
@@ -40,7 +41,6 @@ export function StudentCoursesDashboard() {
           getGroupsByCourse(course.id),
         ]);
 
-        const studentGroup = groups.find((g) => g.memberIds.includes(user.id)) ?? null;
         const visibleAssignments = assignments.filter((assignment) => {
           if (assignment.submissionType === 'group') return true;
           const target = assignment.assignedTo ?? 'all';
@@ -54,10 +54,14 @@ export function StudentCoursesDashboard() {
         let overdueCount = 0;
         visibleAssignments.forEach((assignment, index) => {
           const acks = ackLists[index] ?? [];
+          const resolvedGroup =
+            assignment.submissionType === 'group'
+              ? getResolvedGroup(groups, user.id, course.id, assignment.id)
+              : null;
           const ack =
             assignment.submissionType === 'group'
-              ? studentGroup
-                ? acks.find((item) => item.groupId === studentGroup.id)
+              ? resolvedGroup
+                ? acks.find((item) => item.groupId === resolvedGroup.id)
                 : undefined
               : acks.find((item) => item.studentId === user.id);
 
