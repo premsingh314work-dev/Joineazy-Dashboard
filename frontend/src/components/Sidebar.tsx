@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, RotateCcw, X } from 'lucide-react';
+import { BookOpen, LayoutDashboard, RotateCcw, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useApp } from '../context/AppContext';
 
@@ -18,6 +18,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
 
   const isAdmin = currentUser.role === 'admin';
   const dashboardPath = isAdmin ? '/professor' : '/student';
+  const coursesPath = isAdmin ? '/professor/courses' : '/student/courses';
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
@@ -81,9 +82,13 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         </div>
 
         <nav className="flex-1 space-y-1 px-3 py-3">
-          <NavLink to={dashboardPath} onClick={onClose} className={navLinkClass}>
+          <NavLink to={dashboardPath} end onClick={onClose} className={navLinkClass}>
             <LayoutDashboard className="h-4 w-4" />
-            <span>{isAdmin ? 'Courses & Assignments' : 'My Courses'}</span>
+            <span>Dashboard</span>
+          </NavLink>
+          <NavLink to={coursesPath} onClick={onClose} className={navLinkClass}>
+            <BookOpen className="h-4 w-4" />
+            <span>{isAdmin ? 'Courses' : 'My Courses'}</span>
           </NavLink>
         </nav>
 
