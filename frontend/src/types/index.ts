@@ -37,16 +37,6 @@ export interface Assignment {
   createdAt: string;
 }
 
-export interface AssignmentPayload {
-  courseId?: string;
-  title: string;
-  description: string;
-  deadline: string;
-  oneDriveLink: string;
-  submissionType?: SubmissionType;
-  assignedTo: AssignedTo;
-}
-
 export interface Group {
   id: string;
   courseId: string;
@@ -69,14 +59,3 @@ export interface Acknowledgement {
   reviewedAt?: string;
   submittedFileUrl?: string;
 }
-
-export interface SubmissionRecord {
-  submittedAt: string;
-  isLate: boolean;
-  approvalStatus: SubmissionApprovalStatus;
-  submittedFileUrl?: string;
-  reviewedAt?: string;
-}
-
-/** Map of assignmentId -> { [studentId]: SubmissionRecord } */
-export type SubmissionMap = Record<string, Record<string, SubmissionRecord>>;

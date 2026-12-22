@@ -1,11 +1,4 @@
-import type {
-  Acknowledgement,
-  Assignment,
-  Course,
-  Group,
-  SubmissionMap,
-  User,
-} from '../types';
+import type { Acknowledgement, Assignment, Course, Group, User } from '../types';
 
 export const STORAGE_KEYS = {
   users: 'joineazy_users_v2',
@@ -14,8 +7,6 @@ export const STORAGE_KEYS = {
   assignments: 'joineazy_assignments_v2',
   groups: 'joineazy_groups_v2',
   acknowledgements: 'joineazy_acknowledgements_v2',
-  submissions: 'joineazy_submissions_v2',
-  currentUserId: 'joineazy_current_user_id_v2',
   darkMode: 'joineazy_dark_mode_v2',
 } as const;
 
@@ -276,34 +267,3 @@ export const SEED_ACKNOWLEDGEMENTS: Acknowledgement[] = [
     approvalStatus: 'approved',
   },
 ];
-
-export const SEED_SUBMISSIONS: SubmissionMap = {
-  'asgn-1': {
-    'student-1': {
-      submittedAt: offsetIso(-2, 14, 20),
-      isLate: false,
-      approvalStatus: 'approved',
-      submittedFileUrl: 'https://1drv.ms/u/s!aarav-react-hooks',
-    },
-  },
-  'asgn-2': {
-    'student-1': {
-      submittedAt: offsetIso(-3, 16, 10),
-      isLate: false,
-      approvalStatus: 'approved',
-    },
-    'student-2': {
-      submittedAt: offsetIso(0, 10, 15),
-      isLate: true,
-      approvalStatus: 'pending_approval',
-      submittedFileUrl: 'https://1drv.ms/u/s!maya-openapi-spec',
-    },
-  },
-  'asgn-6': {
-    'student-3': {
-      submittedAt: offsetIso(-1, 11, 45),
-      isLate: false,
-      approvalStatus: 'approved',
-    },
-  },
-};

@@ -3,7 +3,6 @@ import {
   SEED_ASSIGNMENTS,
   SEED_COURSES,
   SEED_GROUPS,
-  SEED_SUBMISSIONS,
   SEED_USERS,
   STORAGE_KEYS,
 } from '../data/seedData';
@@ -111,5 +110,4 @@ export async function resetDemoData(): Promise<void> {
   writeCollection(STORAGE_KEYS.assignments, SEED_ASSIGNMENTS);
   writeCollection(STORAGE_KEYS.groups, SEED_GROUPS);
   writeCollection(STORAGE_KEYS.acknowledgements, SEED_ACKNOWLEDGEMENTS);
-  writeCollection(STORAGE_KEYS.submissions, SEED_SUBMISSIONS);
 }
