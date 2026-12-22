@@ -324,10 +324,10 @@ export function StudentCoursePage() {
                 return (
                   <article
                     key={assignment.id}
-                    className={`rounded-lg border bg-[var(--surface)] p-5 ${
+                    className={`rounded-lg border bg-[var(--surface)] p-5 transition-colors ${
                       isOverdueUnsubmitted || ack?.approvalStatus === 'rejected'
                         ? 'border-[var(--danger)]'
-                        : 'border-[var(--border)]'
+                        : 'border-[var(--border)] hover:border-[var(--secondary)]/60'
                     }`}
                   >
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
